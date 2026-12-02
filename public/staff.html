@@ -6,66 +6,230 @@
 <meta name="robots" content="noindex">
 <title>Studio orders</title>
 <style>
-body{font-family:system-ui,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#222}
-input,select,button{padding:8px;font-size:16px;margin:2px 0}
-.card{border:1px solid #ddd;border-radius:8px;padding:12px;margin:10px 0}
-.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
-#msg{color:#b00}
+:root{
+  --clay:#B85C38;--clay-dark:#964625;--clay-soft:#F3DFD3;
+  --cream:#F7F0E8;--card:#FFFBF7;--sand:#E6D8CA;
+  --ink:#3A2A21;--ink-soft:#7B665A;--ok:#5E7A4B;--err:#A5392B;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5}
+.wrap{max-width:640px;margin:0 auto;padding:28px 18px 60px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+.mark{width:42px;height:42px;border-radius:50%;background:var(--clay);color:#fff;display:flex;align-items:center;justify-content:center;font-family:Georgia,serif;font-size:20px}
+h1{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:26px;margin:0}
+.sub{color:var(--ink-soft);font-size:14px;margin:0}
+.card{background:var(--card);border:1px solid var(--sand);border-radius:16px;padding:20px;margin-bottom:16px;box-shadow:0 1px 0 rgba(58,42,33,.04)}
+.card h2{font-family:Georgia,serif;font-weight:400;font-size:19px;margin:0 0 14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:480px){.grid{grid-template-columns:1fr}}
+label{display:block;font-size:13px;font-weight:600;color:var(--ink-soft);margin-bottom:5px;letter-spacing:.02em}
+input,select{width:100%;font:inherit;font-size:16px;color:var(--ink);background:#fff;border:1.5px solid var(--sand);border-radius:10px;padding:11px 13px;transition:border-color .15s,box-shadow .15s;appearance:none;-webkit-appearance:none}
+select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%237B665A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:36px}
+input::placeholder{color:#B8A89C}
+input:hover,select:hover{border-color:#D3BFAE}
+input:focus,select:focus{outline:none;border-color:var(--clay);box-shadow:0 0 0 4px rgba(184,92,56,.16)}
+.field{margin-bottom:14px}.grid .field{margin-bottom:0}
+.hint{font-size:12px;color:var(--ink-soft);margin-top:4px}
+button{font:inherit;font-size:16px;font-weight:600;border:0;border-radius:10px;padding:11px 20px;cursor:pointer;background:var(--clay);color:#fff;transition:background .15s,transform .05s}
+button:hover{background:var(--clay-dark)}button:active{transform:scale(.98)}
+button.ghost{background:var(--clay-soft);color:var(--clay-dark)}button.ghost:hover{background:#EBCDBC}
+button.full{width:100%;margin-top:6px}
+.login{max-width:380px;margin:60px auto 0;text-align:center}
+.login .field{text-align:left}
+.msg{min-height:20px;font-size:14px;color:var(--err);margin:8px 0 0}
+.banner{display:none;background:#EAF1E3;border:1px solid #C9DABB;color:#3F5530;border-radius:12px;padding:12px 14px;margin-bottom:16px;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.banner.show{display:flex}
+.banner code{font-size:17px;font-weight:700;letter-spacing:.06em}
+.banner button{padding:7px 14px;font-size:14px;background:#5E7A4B}
+.order-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:12px}
+.order-title{font-weight:600}.order-meta{font-size:13px;color:var(--ink-soft)}
+.code{font-family:ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:.05em;background:var(--clay-soft);color:var(--clay-dark);padding:4px 9px;border-radius:999px;white-space:nowrap}
+.bar{display:flex;gap:4px;margin-bottom:12px}
+.bar span{flex:1;height:6px;border-radius:3px;background:var(--sand)}
+.bar span.on{background:var(--clay)}
+.bar span.done{background:var(--ok)}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
+.controls button{grid-column:1/-1}
+@media(max-width:480px){.controls{grid-template-columns:1fr}}
+.pills{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.batchpill{font-size:12px;font-weight:600;background:#EFE6DC;color:var(--ink-soft);padding:4px 9px;border-radius:999px;white-space:nowrap}
+.section{font-family:Georgia,serif;font-size:17px;margin:20px 2px 10px;color:var(--ink)}
+.batchcard .controls{grid-template-columns:1fr auto}
+.batchcard .controls button{grid-column:auto}
+@media(max-width:480px){.batchcard .controls{grid-template-columns:1fr}}
+.tabs{display:flex;gap:6px;background:var(--sand);padding:5px;border-radius:14px;margin-bottom:16px}
+.tabs button{flex:1;background:transparent;color:var(--ink-soft);padding:10px 12px}
+.tabs button:hover{background:rgba(255,255,255,.5)}
+.tabs button.active{background:var(--clay);color:#fff}
+.empty{text-align:center;color:var(--ink-soft);padding:26px 10px}
 </style>
 </head>
 <body>
-<h1>Studio orders</h1>
-<div id="login">
-  <input id="pw" type="password" placeholder="Staff password">
-  <button id="go">Sign in</button>
-</div>
-<p id="msg"></p>
-<div id="app" hidden>
-  <div class="card">
-    <strong>New order</strong>
-    <div class="row"><input id="name" placeholder="Customer name"><input id="email" type="email" placeholder="Email (optional)"></div>
-    <div class="row"><input id="item" placeholder="Item, e.g. Mug"><input id="eta" placeholder="Ready around, e.g. 20 Dec"></div>
-    <button id="add">Create order</button>
+<div class="wrap">
+  <header>
+    <div class="mark" aria-hidden="true">C</div>
+    <div>
+      <h1>Studio orders</h1>
+      <p class="sub">Create orders and update where each piece is up to.</p>
+    </div>
+  </header>
+
+  <div id="login" class="card login">
+    <h2>Staff sign in</h2>
+    <div class="field">
+      <label for="pw">Password</label>
+      <input id="pw" type="password" placeholder="Enter staff password" autocomplete="current-password">
+    </div>
+    <button id="go" class="full">Sign in</button>
+    <p id="loginMsg" class="msg" role="alert"></p>
   </div>
-  <div id="list"></div>
+
+  <div id="app" hidden>
+    <div class="tabs" role="tablist">
+      <button id="tabNew" type="button" role="tab" class="active">New order</button>
+      <button id="tabList" type="button" role="tab">Existing orders <span id="count"></span></button>
+    </div>
+
+    <div id="banner" class="banner" role="status">
+      <span>Order created. Give the customer this code: <code id="newCode"></code></span>
+      <button id="copy" type="button">Copy code</button>
+    </div>
+
+    <div id="newView" class="card">
+      <h2>New order</h2>
+      <div class="grid">
+        <div class="field"><label for="name">Customer name</label><input id="name" placeholder="Mia Chen" autocomplete="off"></div>
+        <div class="field"><label for="email">Email</label><input id="email" type="email" placeholder="mia@example.com" autocomplete="off"><div class="hint">Optional. Used for the pickup email.</div></div>
+        <div class="field"><label for="item">Item</label><input id="item" placeholder="Speckled mug" autocomplete="off"></div>
+        <div class="field"><label for="eta">Ready around</label><input id="eta" placeholder="20 Dec" autocomplete="off"></div>
+        <div class="field"><label for="batch">Batch number</label><input id="batch" placeholder="12" autocomplete="off"><div class="hint">Orders with the same batch can be updated together.</div></div>
+      </div>
+      <button id="add" class="full" style="margin-top:16px">Create order</button>
+      <p id="msg" class="msg" role="alert"></p>
+    </div>
+
+    <div id="list" hidden></div>
+  </div>
 </div>
+
 <script>
-let pw='';const msg=document.getElementById('msg');
+let pw='';
+const $=id=>document.getElementById(id);
+function el(t,txt,cls){const e=document.createElement(t);if(txt)e.textContent=txt;if(cls)e.className=cls;return e;}
 async function api(method,url,body){
   const r=await fetch(url,{method,headers:{'Content-Type':'application/json','x-admin-password':pw},body:body?JSON.stringify(body):undefined});
   const d=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error(d.error||'Something went wrong');
   return d;
 }
-function el(t,txt,cls){const e=document.createElement(t);if(txt)e.textContent=txt;if(cls)e.className=cls;return e;}
+function bar(stages,current){
+  const b=el('div','','bar');const idx=stages.indexOf(current);
+  stages.forEach((s,i)=>{const p=el('span');p.title=s;p.className=i<idx?'done':i===idx?'on':'';b.appendChild(p);});
+  return b;
+}
+function stageSummary(orders){
+  const n={};orders.forEach(o=>n[o.stage]=(n[o.stage]||0)+1);
+  return Object.entries(n).map(([k,v])=>v+' '+k.toLowerCase()).join(', ');
+}
 async function refresh(){
   const {orders,stages}=await api('GET','/api/orders');
-  const list=document.getElementById('list');list.textContent='';
+  $('count').textContent='('+orders.length+')';
+  const list=$('list');list.textContent='';
+  if(!orders.length){list.appendChild(el('div','No orders yet. Use New order to add your first one.','card empty'));return;}
+
+  const batches={};
+  orders.forEach(o=>{if(o.batch){(batches[o.batch]=batches[o.batch]||[]).push(o);}});
+  const names=Object.keys(batches).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+  if(names.length){
+    list.appendChild(el('div','Batches','section'));
+    names.forEach(name=>{
+      const items=batches[name];
+      const c=el('div','','card batchcard');
+      const head=el('div','','order-head');
+      const left=el('div');
+      left.appendChild(el('div','Batch '+name+' · '+items.length+(items.length===1?' order':' orders'),'order-title'));
+      left.appendChild(el('div',stageSummary(items),'order-meta'));
+      head.appendChild(left);c.appendChild(head);
+      const ctl=el('div','','controls');
+      const f=el('div');f.appendChild(el('label','Move whole batch to'));
+      const sel=el('select');
+      stages.forEach(s=>sel.appendChild(el('option',s)));
+      f.appendChild(sel);
+      const btn=el('button','Update all '+items.length,'ghost');
+      btn.onclick=async()=>{
+        if(!confirm('Move all '+items.length+' orders in batch '+name+' to "'+sel.value+'"?'))return;
+        try{
+          $('msg').textContent='';
+          await api('PATCH','/api/batches/'+encodeURIComponent(name),{stage:sel.value});
+          await refresh();
+        }catch(e){alert(e.message);}
+      };
+      ctl.append(f,btn);c.appendChild(ctl);list.appendChild(c);
+    });
+    list.appendChild(el('div','All orders','section'));
+  }
+
   orders.slice().reverse().forEach(o=>{
     const c=el('div','','card');
-    c.appendChild(el('strong',o.code+' · '+o.name+' · '+o.item));
-    const row=el('div','','row');
-    const sel=el('select');stages.forEach(s=>{const op=el('option',s);if(s===o.stage)op.selected=true;sel.appendChild(op);});
-    const eta=el('input');eta.value=o.eta||'';eta.placeholder='Ready around';
-    const btn=el('button','Update');
-    btn.onclick=async()=>{try{msg.textContent='';await api('PATCH','/api/orders/'+o.code,{stage:sel.value,eta:eta.value});btn.textContent='Saved';setTimeout(()=>btn.textContent='Update',1200);}catch(e){msg.textContent=e.message;}};
-    row.append(sel,eta,btn);c.appendChild(row);list.appendChild(c);
+    const head=el('div','','order-head');
+    const left=el('div');
+    left.appendChild(el('div',o.item,'order-title'));
+    left.appendChild(el('div',o.name+(o.eta?' · ready around '+o.eta:''),'order-meta'));
+    const pills=el('div','','pills');
+    if(o.batch)pills.appendChild(el('span','Batch '+o.batch,'batchpill'));
+    pills.appendChild(el('span',o.code,'code'));
+    head.append(left,pills);
+    c.appendChild(head);
+    const barBox=el('div');barBox.appendChild(bar(stages,o.stage));c.appendChild(barBox);
+    const ctl=el('div','','controls');
+    const f1=el('div'),f2=el('div'),f3=el('div');
+    f1.appendChild(el('label','Stage'));
+    const sel=el('select');
+    stages.forEach(s=>{const op=el('option',s);if(s===o.stage)op.selected=true;sel.appendChild(op);});
+    f1.appendChild(sel);
+    f2.appendChild(el('label','Ready around'));
+    const eta=el('input');eta.value=o.eta||'';eta.placeholder='20 Dec';f2.appendChild(eta);
+    f3.appendChild(el('label','Batch number'));
+    const bt=el('input');bt.value=o.batch||'';bt.placeholder='None';f3.appendChild(bt);
+    const btn=el('button','Update','ghost');
+    btn.onclick=async()=>{
+      try{
+        $('msg').textContent='';
+        const batchChanged=bt.value.trim()!==(o.batch||'');
+        const u=await api('PATCH','/api/orders/'+o.code,{stage:sel.value,eta:eta.value,batch:bt.value});
+        if(batchChanged){await refresh();return;}
+        barBox.textContent='';barBox.appendChild(bar(stages,u.stage));
+        btn.textContent='Saved';setTimeout(()=>btn.textContent='Update',1200);
+      }catch(e){alert(e.message);}
+    };
+    ctl.append(f1,f2,f3,btn);c.appendChild(ctl);list.appendChild(c);
   });
 }
-document.getElementById('go').onclick=async()=>{
-  pw=document.getElementById('pw').value;
-  try{await refresh();document.getElementById('login').hidden=true;document.getElementById('app').hidden=false;msg.textContent='';}
-  catch(e){msg.textContent=e.message;}
-};
-document.getElementById('add').onclick=async()=>{
-  const $=id=>document.getElementById(id);
+function show(which){
+  const isNew=which==='new';
+  $('newView').hidden=!isNew;$('list').hidden=isNew;
+  $('tabNew').classList.toggle('active',isNew);$('tabList').classList.toggle('active',!isNew);
+}
+$('tabNew').onclick=()=>show('new');
+$('tabList').onclick=()=>show('list');
+async function signIn(){
+  pw=$('pw').value;
+  try{await refresh();$('login').hidden=true;$('app').hidden=false;$('loginMsg').textContent='';}
+  catch(e){$('loginMsg').textContent=e.message;}
+}
+$('go').onclick=signIn;
+$('pw').addEventListener('keydown',e=>{if(e.key==='Enter')signIn();});
+$('add').onclick=async()=>{
   try{
-    const o=await api('POST','/api/orders',{name:$('name').value,email:$('email').value,item:$('item').value,eta:$('eta').value});
-    msg.textContent='';
-    ['name','email','item','eta'].forEach(id=>$(id).value='');
+    $('msg').textContent='';
+    const o=await api('POST','/api/orders',{name:$('name').value,email:$('email').value,item:$('item').value,eta:$('eta').value,batch:$('batch').value});
+    ['name','email','item'].forEach(id=>$(id).value='');
+    $('newCode').textContent=o.code;$('banner').classList.add('show');
     await refresh();
-    alert('Order code for the customer: '+o.code);
-  }catch(e){msg.textContent=e.message;}
+  }catch(e){$('msg').textContent=e.message;}
+};
+$('copy').onclick=async()=>{
+  try{await navigator.clipboard.writeText($('newCode').textContent);$('copy').textContent='Copied';setTimeout(()=>$('copy').textContent='Copy code',1200);}catch{}
 };
 </script>
 </body>

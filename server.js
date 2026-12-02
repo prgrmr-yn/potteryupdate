@@ -28,6 +28,7 @@ async function init() {
     updated TIMESTAMPTZ NOT NULL DEFAULT now(),
     created TIMESTAMPTZ NOT NULL DEFAULT now()
   )`);
+  await pool.query("ALTER TABLE orders ADD COLUMN IF NOT EXISTS batch TEXT NOT NULL DEFAULT ''");
 }
 function newCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -77,7 +78,7 @@ app.get('/api/track/:code', wrap(async (req, res) => {
 }));
 
 app.get('/api/orders', requireAdmin, wrap(async (req, res) => {
-  const { rows } = await pool.query('SELECT code, name, email, item, eta, stage, updated FROM orders ORDER BY created ASC');
+  const { rows } = await pool.query('SELECT code, name, email, item, eta, batch, stage, updated FROM orders ORDER BY created ASC');
   res.json({ orders: rows, stages: STAGES });
 }));
 
@@ -87,8 +88,8 @@ app.post('/api/orders', requireAdmin, wrap(async (req, res) => {
   for (let i = 0; i < 5; i++) {
     try {
       const { rows } = await pool.query(
-        'INSERT INTO orders (code, name, email, item, eta, stage) VALUES ($1,$2,$3,$4,$5,$6) RETURNING code, name, email, item, eta, stage, updated',
-        [newCode(), String(name).slice(0, 80), String(email || '').slice(0, 120), String(item).slice(0, 80), String(eta || '').slice(0, 20), STAGES[0]]
+        'INSERT INTO orders (code, name, email, item, eta, batch, stage) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING code, name, email, item, eta, batch, stage, updated',
+        [newCode(), String(name).slice(0, 80), String(email || '').slice(0, 120), String(item).slice(0, 80), String(eta || '').slice(0, 20), String(req.body.batch || '').trim().slice(0, 30), STAGES[0]]
       );
       return res.json(rows[0]);
     } catch (e) {
@@ -99,18 +100,37 @@ app.post('/api/orders', requireAdmin, wrap(async (req, res) => {
 }));
 
 app.patch('/api/orders/:code', requireAdmin, wrap(async (req, res) => {
-  const { stage, eta } = req.body || {};
+  const { stage, eta, batch } = req.body || {};
   if (stage !== undefined && !STAGES.includes(stage)) return res.status(400).json({ error: 'Bad stage' });
   const before = await pool.query('SELECT stage FROM orders WHERE code = $1', [req.params.code]);
   if (!before.rows.length) return res.status(404).json({ error: 'Order not found' });
   const { rows } = await pool.query(
-    `UPDATE orders SET stage = COALESCE($2, stage), eta = COALESCE($3, eta), updated = now()
-     WHERE code = $1 RETURNING code, name, email, item, eta, stage, updated`,
-    [req.params.code, stage ?? null, eta === undefined ? null : String(eta).slice(0, 20)]
+    `UPDATE orders SET stage = COALESCE($2, stage), eta = COALESCE($3, eta), batch = COALESCE($4, batch), updated = now()
+     WHERE code = $1 RETURNING code, name, email, item, eta, batch, stage, updated`,
+    [req.params.code, stage ?? null, eta === undefined ? null : String(eta).slice(0, 20), batch === undefined ? null : String(batch).trim().slice(0, 30)]
   );
   const o = rows[0];
   if (o.stage === 'Ready for pickup' && before.rows[0].stage !== 'Ready for pickup') await sendReadyEmail(o);
   res.json(o);
+}));
+
+app.patch('/api/batches/:batch', requireAdmin, wrap(async (req, res) => {
+  const { stage, eta } = req.body || {};
+  const b = String(req.params.batch).trim();
+  if (!b) return res.status(400).json({ error: 'Batch number is required' });
+  if (!STAGES.includes(stage)) return res.status(400).json({ error: 'Bad stage' });
+  const before = await pool.query("SELECT code FROM orders WHERE batch = $1 AND stage <> 'Ready for pickup'", [b]);
+  const notReadyBefore = new Set(before.rows.map(r => r.code));
+  const { rows } = await pool.query(
+    `UPDATE orders SET stage = $2, eta = COALESCE($3, eta), updated = now()
+     WHERE batch = $1 RETURNING code, name, email, item, eta, batch, stage, updated`,
+    [b, stage, eta === undefined ? null : String(eta).slice(0, 20)]
+  );
+  if (!rows.length) return res.status(404).json({ error: 'No orders in that batch' });
+  if (stage === 'Ready for pickup') {
+    for (const o of rows) if (notReadyBefore.has(o.code)) await sendReadyEmail(o);
+  }
+  res.json({ updated: rows.length });
 }));
 
 init().then(() => app.listen(PORT, '0.0.0.0', () => console.log('Listening on ' + PORT)))
