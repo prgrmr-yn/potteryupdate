@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Start your studio</title>
+<style>
+:root{--clay:#B85C38;--clay-dark:color-mix(in srgb,var(--clay) 78%,black);--clay-soft:color-mix(in srgb,var(--clay) 16%,white);--cream:#F7F0E8;--card:#FFFBF7;--sand:#E6D8CA;--ink:#3A2A21;--ink-soft:#7B665A;--ok:#5E7A4B;--err:#A5392B}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5}
+.wrap{max-width:560px;margin:0 auto;padding:32px 18px 70px}
+.top{text-align:center;margin-bottom:24px}
+.top h1{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:32px;margin:0;color:var(--clay)}
+.top p{margin:6px 0 0;color:var(--ink-soft)}
+.card{background:var(--card);border:1px solid var(--sand);border-radius:20px;padding:26px;box-shadow:0 6px 24px rgba(58,42,33,.06)}
+.card>h2{font-family:Georgia,serif;font-weight:400;font-size:24px;margin:0 0 4px}
+.lead{color:var(--ink-soft);margin:0 0 22px;font-size:15px}
+.section{font-family:Georgia,serif;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);margin:24px 0 14px;padding-top:20px;border-top:1px solid var(--sand)}
+.section:first-of-type{border-top:0;padding-top:0;margin-top:0}
+.field{margin-bottom:16px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:480px){.two{grid-template-columns:1fr}}
+label{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
+input[type=text],input[type=email],input[type=password]{width:100%;font:inherit;font-size:16px;color:var(--ink);background:#fff;border:1.5px solid var(--sand);border-radius:12px;padding:13px 14px;transition:border-color .15s,box-shadow .15s}
+input::placeholder{color:#B8A89C}
+input:focus{outline:none;border-color:var(--clay);box-shadow:0 0 0 4px color-mix(in srgb,var(--clay) 18%,transparent)}
+.hint{font-size:13px;color:var(--ink-soft);margin-top:6px}
+.slug{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.slug .prefix{font-size:15px;color:var(--ink-soft);word-break:break-all}
+.slug input{flex:1;min-width:150px}
+.status{font-size:13px;margin-top:6px;min-height:20px}
+.status.ok{color:var(--ok)}.status.bad{color:var(--err)}
+.swatches{display:flex;gap:10px;flex-wrap:wrap}
+.swatches label{margin:0}
+.swatches input{position:absolute;opacity:0;pointer-events:none}
+.swatches span{display:block;width:34px;height:34px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1.5px var(--sand);cursor:pointer}
+.swatches input:checked+span{box-shadow:0 0 0 2.5px var(--ink)}
+.swatches input:focus-visible+span{outline:2px solid var(--clay);outline-offset:2px}
+.show{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;color:var(--ink-soft);margin-top:8px}
+.show input{accent-color:var(--clay);margin:0}
+.plan{background:#F2EBE3;border-radius:16px;padding:18px 20px;margin:24px 0 18px}
+.plan .row{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.plan b{font-size:17px;font-weight:600}.plan .price{font-size:20px;font-weight:700}
+.plan p{margin:6px 0 0;color:var(--ink-soft);font-size:14px}
+button.main{width:100%;font:inherit;font-size:17px;font-weight:600;border:0;border-radius:12px;padding:15px;cursor:pointer;background:var(--clay);color:#fff;transition:background .15s}
+button.main:hover{background:var(--clay-dark)}
+button.main:disabled{opacity:.6;cursor:wait}
+.msg{color:var(--err);font-size:14px;min-height:20px;margin:10px 0 0;text-align:center}
+.foot{text-align:center;color:var(--ink-soft);font-size:14px;margin-top:18px}
+.foot a{color:var(--clay-dark)}
+.hp{position:absolute;left:-9999px;opacity:0;height:0;width:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <h1>Start your studio</h1>
+    <p>Keep your customers updated on every piece, from drying to pickup.</p>
+  </div>
+
+  <form class="card" id="form" novalidate>
+    <h2>Set up your studio</h2>
+    <p class="lead">You'll get your own customer tracking page and a staff login.</p>
+    <div id="closed" class="msg" hidden>Sign-up is closed right now. Please check back soon.</div>
+
+    <div class="section">Studio information</div>
+    <div class="field">
+      <label for="studioName">Studio name</label>
+      <input id="studioName" type="text" placeholder="Clay Creations Pottery" autocomplete="organization">
+    </div>
+    <div class="field">
+      <label for="slug">Your studio web address</label>
+      <div class="slug"><span class="prefix" id="prefix"></span><input id="slug" type="text" placeholder="clay-creations" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+      <div class="status" id="slugStatus" role="status"></div>
+      <div class="hint">Customers use this address to check on their pottery. Pick something memorable.</div>
+    </div>
+    <div class="field">
+      <label>Brand colour</label>
+      <div class="swatches" id="swatches"></div>
+    </div>
+    <div class="field">
+      <label for="contact">Contact line for customers <span style="font-weight:400;color:var(--ink-soft)">(optional)</span></label>
+      <input id="contact" type="text" placeholder="Open Tue to Sat · 03 9000 0000 · 12 Clay St" autocomplete="off">
+    </div>
+
+    <div class="section">Your account</div>
+    <div class="two">
+      <div class="field"><label for="firstName">First name</label><input id="firstName" type="text" placeholder="Jane" autocomplete="given-name"></div>
+      <div class="field"><label for="lastName">Last name</label><input id="lastName" type="text" placeholder="Potter" autocomplete="family-name"></div>
+    </div>
+    <div class="field"><label for="email">Email</label><input id="email" type="email" placeholder="you@example.com" autocomplete="email"></div>
+    <div class="field">
+      <label for="password">Password</label>
+      <input id="password" type="password" placeholder="At least 8 characters" autocomplete="new-password">
+    </div>
+    <div class="field">
+      <label for="confirm">Confirm password</label>
+      <input id="confirm" type="password" placeholder="Confirm your password" autocomplete="new-password">
+      <label class="show"><input type="checkbox" id="showPw"> Show passwords</label>
+    </div>
+
+    <input class="hp" id="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+    <div class="plan">
+      <div class="row"><b id="planTitle">Studio plan</b><span class="price" id="planPrice"></span></div>
+      <p id="planNote"></p>
+    </div>
+
+    <button class="main" id="go" type="submit">Create my studio</button>
+    <p class="msg" id="msg" role="alert"></p>
+    <p class="foot">Already have a studio? <a href="/staff">Sign in</a></p>
+  </form>
+</div>
+
+<script>
+const COLORS=['#B85C38','#8C6A4F','#6F7F5C','#4F7A8A','#7A5C8C','#C0763A','#B5485D','#3F4A5A'];
+const $=id=>document.getElementById(id);
+$('prefix').textContent=location.host+'/s/';
+
+const sw=$('swatches');
+COLORS.forEach((c,i)=>{
+  const l=document.createElement('label');const inp=document.createElement('input');
+  inp.type='radio';inp.name='color';inp.value=c;inp.checked=i===0;
+  const s=document.createElement('span');s.style.background=c;s.title=c;
+  inp.addEventListener('change',()=>document.documentElement.style.setProperty('--clay',c));
+  l.append(inp,s);sw.appendChild(l);
+});
+const color=()=>(document.querySelector('input[name=color]:checked')||{}).value||COLORS[0];
+
+function slugify(n){return String(n).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40);}
+let slugTouched=false,checkTimer=0,slugOk=false;
+$('studioName').addEventListener('input',()=>{if(!slugTouched){$('slug').value=slugify($('studioName').value);scheduleCheck();}});
+$('slug').addEventListener('input',()=>{slugTouched=true;$('slug').value=$('slug').value.toLowerCase().replace(/[^a-z0-9-]/g,'');scheduleCheck();});
+function scheduleCheck(){clearTimeout(checkTimer);slugOk=false;const st=$('slugStatus');st.className='status';st.textContent='';
+  if(!$('slug').value)return;checkTimer=setTimeout(checkSlug,350);}
+async function checkSlug(){
+  const v=$('slug').value,st=$('slugStatus');
+  try{
+    const d=await (await fetch('/api/signup/check?slug='+encodeURIComponent(v))).json();
+    if(v!==$('slug').value)return;
+    slugOk=!!d.available;
+    st.className='status '+(d.available?'ok':'bad');
+    st.textContent=d.available?'Available: '+location.host+'/s/'+v:d.reason;
+  }catch{}
+}
+$('showPw').onchange=()=>{const t=$('showPw').checked?'text':'password';$('password').type=t;$('confirm').type=t;};
+
+fetch('/api/signup/config').then(r=>r.json()).then(c=>{
+  $('planTitle').textContent=c.planTitle;$('planPrice').textContent=c.planPrice;$('planNote').textContent=c.planNote;
+  if(!c.enabled){$('closed').hidden=false;$('go').disabled=true;}
+}).catch(()=>{});
+
+$('form').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const msg=$('msg');msg.textContent='';
+  if(!$('studioName').value.trim())return msg.textContent='Enter your studio name';
+  if(!$('slug').value)return msg.textContent='Choose your studio web address';
+  if(!$('firstName').value.trim())return msg.textContent='Enter your first name';
+  if(!$('email').value.trim())return msg.textContent='Enter your email';
+  if($('password').value.length<8)return msg.textContent='Password must be at least 8 characters';
+  if($('password').value!==$('confirm').value)return msg.textContent="Passwords don't match";
+  $('go').disabled=true;$('go').textContent='Creating your studio…';
+  try{
+    const r=await fetch('/api/signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+      studioName:$('studioName').value,slug:$('slug').value,firstName:$('firstName').value,lastName:$('lastName').value,
+      email:$('email').value,password:$('password').value,color:color(),contact:$('contact').value,website:$('website').value})});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(d.error||'Something went wrong');
+    try{localStorage.setItem('studio_token',d.token);}catch{}
+    location.href='/staff';
+  }catch(err){
+    msg.textContent=err.message;$('go').disabled=false;$('go').textContent='Create my studio';
+  }
+});
+</script>
+</body>
+</html>

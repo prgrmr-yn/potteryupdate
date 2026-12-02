@@ -107,6 +107,7 @@ dialog .btnrow{margin-top:6px}
     <div class="field" style="margin-top:14px"><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password"></div>
     <button id="go" class="full">Sign in</button>
     <p id="loginMsg" class="msg" role="alert"></p>
+    <p class="hint" style="text-align:center;margin-top:14px">New studio? <a href="/signup" style="color:var(--clay-dark)">Start here</a></p>
   </div>
 
   <div id="app" hidden>
@@ -384,7 +385,7 @@ function applyStudio(s){
   $('mark').textContent=s.name.charAt(0).toUpperCase();
   document.title=s.name+' · Orders';
   const hr=new Date().getHours();
-  $('greet').textContent=(hr<12?'Good morning':hr<18?'Good afternoon':'Good evening')+". Here's where your pieces are up to.";
+  $('greet').textContent=(hr<12?'Good morning':hr<18?'Good afternoon':'Good evening')+(s.owner?', '+s.owner:'')+". Here's where your pieces are up to.";
   const link=location.origin+'/s/'+s.slug;
   $('storeLink').textContent=link;$('storeLink').href=link;
 }

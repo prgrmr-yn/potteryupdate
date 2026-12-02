@@ -54,6 +54,7 @@ async function init() {
   await pool.query('ALTER TABLE orders ADD COLUMN IF NOT EXISTS problem BOOLEAN NOT NULL DEFAULT false');
   await pool.query("ALTER TABLE orders ADD COLUMN IF NOT EXISTS note TEXT NOT NULL DEFAULT ''");
   await pool.query('ALTER TABLE orders ADD COLUMN IF NOT EXISTS note_at TIMESTAMPTZ');
+  await pool.query("ALTER TABLE studios ADD COLUMN IF NOT EXISTS owner_name TEXT NOT NULL DEFAULT ''");
   await pool.query('ALTER TABLE orders ADD COLUMN IF NOT EXISTS studio_id INTEGER');
   await pool.query('CREATE INDEX IF NOT EXISTS orders_studio ON orders (studio_id)');
   await pool.query(`CREATE TABLE IF NOT EXISTS order_events (
@@ -107,13 +108,14 @@ async function studioFromToken(token) {
   return safeEq(hmac(id + '.' + exp, rows[0].pass_hash), sig) ? rows[0] : null;
 }
 const publicStudio = s => ({ name: s.name, slug: s.slug, color: s.color, contact: s.contact });
+const privateStudio = s => ({ ...publicStudio(s), owner: String(s.owner_name || '').split(' ')[0] });
 
 const attempts = new Map();
-function tooMany(key) {
+function tooMany(key, max = 8, windowMs = 15 * 60e3) {
   const now = Date.now();
   const a = attempts.get(key);
-  if (!a || a.reset < now) { attempts.set(key, { n: 0, reset: now + 15 * 60e3 }); return false; }
-  return a.n >= 8;
+  if (!a || a.reset < now) { attempts.set(key, { n: 0, reset: now + windowMs }); return false; }
+  return a.n >= max;
 }
 function failed(key) { const a = attempts.get(key); if (a) a.n++; }
 
@@ -173,6 +175,7 @@ const page = f => (req, res) => res.sendFile(path.join(__dirname, 'public', f));
 app.get('/s/:slug', page('index.html'));
 app.get('/staff', page('staff.html'));
 app.get('/owner', page('owner.html'));
+app.get('/signup', page('signup.html'));
 
 /* ----- public ----- */
 app.get('/api/store/:slug', wrap(async (req, res) => {
@@ -210,10 +213,10 @@ app.post('/api/login', wrap(async (req, res) => {
   const ok = rows.length && await checkPassword(password, rows[0].pass_hash);
   if (!ok) { failed(key); return res.status(401).json({ error: 'Wrong email or password' }); }
   attempts.delete(key);
-  res.json({ token: makeToken(rows[0]), studio: publicStudio(rows[0]) });
+  res.json({ token: makeToken(rows[0]), studio: privateStudio(rows[0]) });
 }));
 
-app.get('/api/me', requireStudio, (req, res) => res.json(publicStudio(req.studio)));
+app.get('/api/me', requireStudio, (req, res) => res.json(privateStudio(req.studio)));
 
 /* ----- studio orders ----- */
 app.get('/api/orders', requireStudio, wrap(async (req, res) => {
@@ -313,6 +316,56 @@ app.patch('/api/batches/:batch', requireStudio, wrap(async (req, res) => {
     if (stage === 'Ready for pickup') await sendReadyEmail(o, req.studio);
   }
   res.json({ updated: rows.length });
+}));
+
+/* ----- studio self sign-up ----- */
+const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/;
+const signupOn = () => process.env.SIGNUP_ENABLED !== 'false';
+
+app.get('/api/signup/config', (req, res) => res.json({
+  enabled: signupOn(),
+  planTitle: process.env.PLAN_TITLE || 'Studio plan',
+  planPrice: process.env.PLAN_PRICE || 'Free for now',
+  planNote: process.env.PLAN_NOTE || 'Unlimited orders, batches and customer tracking pages.'
+}));
+
+app.get('/api/signup/check', wrap(async (req, res) => {
+  const slug = String(req.query.slug || '').toLowerCase();
+  if (!SLUG_RE.test(slug)) return res.json({ available: false, reason: 'Use 3 to 40 letters, numbers or hyphens.' });
+  const { rows } = await pool.query('SELECT 1 FROM studios WHERE slug = $1', [slug]);
+  res.json({ available: !rows.length, reason: rows.length ? 'That address is already taken.' : '' });
+}));
+
+app.post('/api/signup', wrap(async (req, res) => {
+  if (!signupOn()) return res.status(403).json({ error: 'Sign-up is closed right now.' });
+  const b = req.body || {};
+  if (b.website) return res.status(400).json({ error: 'Something went wrong. Try again.' });
+  const key = 'signup|' + req.ip;
+  if (tooMany(key, 5, 60 * 60e3)) return res.status(429).json({ error: 'Too many sign-ups from this connection. Try again later.' });
+  const name = String(b.studioName || '').trim().slice(0, 60);
+  const slug = String(b.slug || '').trim().toLowerCase();
+  const first = String(b.firstName || '').trim().slice(0, 40);
+  const last = String(b.lastName || '').trim().slice(0, 40);
+  const email = String(b.email || '').trim().toLowerCase();
+  const password = String(b.password || '');
+  if (!name) return res.status(400).json({ error: 'Enter your studio name' });
+  if (!SLUG_RE.test(slug)) return res.status(400).json({ error: 'Your web address needs 3 to 40 letters, numbers or hyphens' });
+  if (!first) return res.status(400).json({ error: 'Enter your first name' });
+  if (!validEmail(email)) return res.status(400).json({ error: 'Enter a valid email' });
+  if (password.length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters' });
+  try {
+    const { rows } = await pool.query(
+      `INSERT INTO studios (slug, name, email, pass_hash, color, contact, owner_name) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
+      [slug, name, email, await hashPassword(password), validColor(b.color) ? b.color : DEFAULT_COLOR,
+        String(b.contact || '').trim().slice(0, 200), (first + ' ' + last).trim()]
+    );
+    failed(key);
+    res.json({ token: makeToken(rows[0]), studio: privateStudio(rows[0]) });
+  } catch (e) {
+    if (e.code !== '23505') throw e;
+    if (String(e.constraint || '').includes('email')) return res.status(409).json({ error: 'An account with that email already exists. Try signing in instead.' });
+    return res.status(409).json({ error: 'That web address is already taken. Pick another.' });
+  }
 }));
 
 /* ----- owner ----- */
