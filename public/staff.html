@@ -58,10 +58,13 @@ document.getElementById('go').onclick=async()=>{
   catch(e){msg.textContent=e.message;}
 };
 document.getElementById('add').onclick=async()=>{
+  const $=id=>document.getElementById(id);
   try{
-    const o=await api('POST','/api/orders',{name:name.value,email:email.value,item:item.value,eta:eta.value});
-    msg.textContent='';alert('Order code for the customer: '+o.code);
-    name.value=email.value=item.value=eta.value='';await refresh();
+    const o=await api('POST','/api/orders',{name:$('name').value,email:$('email').value,item:$('item').value,eta:$('eta').value});
+    msg.textContent='';
+    ['name','email','item','eta'].forEach(id=>$(id).value='');
+    await refresh();
+    alert('Order code for the customer: '+o.code);
   }catch(e){msg.textContent=e.message;}
 };
 </script>
