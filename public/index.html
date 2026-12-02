@@ -46,6 +46,8 @@ li.now .name{font-weight:700;color:var(--ink)}
 li.now .when{color:var(--clay-dark);font-weight:600}
 li.now.problem .when{color:var(--err)}
 .future .name{color:#B8A89C}
+.items{margin:8px 0 2px}
+.piece{padding:2px 0;color:var(--ink)}
 .contact{text-align:center;color:var(--ink-soft);font-size:14px;margin:6px 0 0;white-space:pre-wrap}
 </style>
 </head>
@@ -66,6 +68,7 @@ li.now.problem .when{color:var(--err)}
 
   <div id="result" class="card" hidden>
     <h2 id="item"></h2>
+    <div id="items" class="items" hidden></div>
     <p class="eta" id="eta"></p>
     <div id="notice" class="notice" hidden>
       <strong>A message from the studio</strong>
@@ -89,7 +92,10 @@ function render(d){
   const dn=t=>Math.max(1,dayNum(t)-start+1);
   const dateOf=t=>shortFmt.format(new Date(t));
 
-  $('item').textContent=d.item;
+  const its=d.items||[];
+  $('item').textContent=its.length>1?'Your order':d.item;
+  const box=$('items');box.textContent='';
+  if(its.length>1){its.forEach(i=>box.appendChild(el('div',(i.qty>1?i.name+' ×'+i.qty:i.name),'piece')));box.hidden=false;}else box.hidden=true;
   $('eta').textContent=d.eta?'Estimated ready: '+d.eta:'';
 
   const notice=$('notice');

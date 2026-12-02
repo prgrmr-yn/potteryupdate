@@ -10,7 +10,7 @@ const PORT = process.env.PORT || 3000;
 const OWNER_PASSWORD = process.env.ADMIN_PASSWORD;
 const SECRET = process.env.SESSION_SECRET || OWNER_PASSWORD;
 const STAGES = ['Drying', 'Bisque fired', 'Glazed', 'Glaze fired', 'Ready for pickup'];
-const COLS = 'code, name, email, item, eta, batch, stage, problem, note, note_at, updated';
+const COLS = 'code, name, email, item, items, eta, batch, stage, problem, note, note_at, updated';
 const STUDIO_COLS = 'id, slug, name, email, color, contact, active, created';
 const DEFAULT_COLOR = '#B85C38';
 const TOKEN_DAYS = 14;
@@ -55,6 +55,9 @@ async function init() {
   await pool.query("ALTER TABLE orders ADD COLUMN IF NOT EXISTS note TEXT NOT NULL DEFAULT ''");
   await pool.query('ALTER TABLE orders ADD COLUMN IF NOT EXISTS note_at TIMESTAMPTZ');
   await pool.query("ALTER TABLE studios ADD COLUMN IF NOT EXISTS owner_name TEXT NOT NULL DEFAULT ''");
+  await pool.query("ALTER TABLE orders ADD COLUMN IF NOT EXISTS items JSONB NOT NULL DEFAULT '[]'::jsonb");
+  await pool.query(`UPDATE orders SET items = jsonb_build_array(jsonb_build_object('name', item, 'qty', 1))
+    WHERE items = '[]'::jsonb AND item <> ''`);
   await pool.query('ALTER TABLE orders ADD COLUMN IF NOT EXISTS studio_id INTEGER');
   await pool.query('CREATE INDEX IF NOT EXISTS orders_studio ON orders (studio_id)');
   await pool.query(`CREATE TABLE IF NOT EXISTS order_events (
@@ -163,6 +166,17 @@ const addEvent = (code, stage) => pool.query('INSERT INTO order_events (code, st
 function slugify(name) {
   return String(name).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'studio';
 }
+function cleanItems(raw) {
+  if (!Array.isArray(raw)) return null;
+  const out = [];
+  for (const r of raw.slice(0, 20)) {
+    const name = String((r && r.name) || '').trim().slice(0, 80);
+    if (!name) continue;
+    out.push({ name, qty: Math.min(99, Math.max(1, parseInt(r && r.qty, 10) || 1)) });
+  }
+  return out;
+}
+const itemSummary = items => items.map(i => (i.qty > 1 ? `${i.name} ×${i.qty}` : i.name)).join(', ').slice(0, 200);
 const validColor = c => /^#[0-9a-fA-F]{6}$/.test(String(c || ''));
 const validEmail = e => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(e || ''));
 
@@ -187,7 +201,7 @@ app.get('/api/store/:slug', wrap(async (req, res) => {
 app.get('/api/track/:code', wrap(async (req, res) => {
   const code = String(req.params.code).trim().toUpperCase();
   const { rows } = await pool.query(
-    `SELECT o.item, o.stage, o.eta, o.problem, o.note, o.note_at, o.created,
+    `SELECT o.item, o.items, o.stage, o.eta, o.problem, o.note, o.note_at, o.created,
             s.name AS s_name, s.slug AS s_slug, s.color AS s_color, s.contact AS s_contact, s.active AS s_active
      FROM orders o LEFT JOIN studios s ON s.id = o.studio_id WHERE o.code = $1`, [code]);
   if (!rows.length) return res.status(404).json({ error: 'Order not found' });
@@ -196,7 +210,7 @@ app.get('/api/track/:code', wrap(async (req, res) => {
   if (req.query.store && req.query.store !== o.s_slug) return res.status(404).json({ error: 'Order not found' });
   const ev = await pool.query('SELECT stage, at FROM order_events WHERE code = $1 ORDER BY at ASC, id ASC', [code]);
   res.json({
-    item: o.item, stage: o.stage, eta: o.eta,
+    item: o.item, items: o.items, stage: o.stage, eta: o.eta,
     problem: o.problem, note: o.problem ? o.note : '', noteAt: o.problem ? o.note_at : null,
     created: o.created, events: ev.rows, stages: STAGES, tz: TZ,
     studio: o.s_name ? { name: o.s_name, slug: o.s_slug, color: o.s_color, contact: o.s_contact } : null
@@ -225,14 +239,17 @@ app.get('/api/orders', requireStudio, wrap(async (req, res) => {
 }));
 
 app.post('/api/orders', requireStudio, wrap(async (req, res) => {
-  const { name, email, item, eta } = req.body || {};
-  if (!name || !item) return res.status(400).json({ error: 'Name and item are required' });
+  const { name, email, eta } = req.body || {};
+  let items = cleanItems(req.body.items);
+  if (!items) items = cleanItems([{ name: req.body.item, qty: 1 }]);
+  if (!name) return res.status(400).json({ error: 'Customer name is required' });
+  if (!items.length) return res.status(400).json({ error: 'Add at least one item' });
   for (let i = 0; i < 5; i++) {
     try {
       const { rows } = await pool.query(
-        `INSERT INTO orders (code, name, email, item, eta, batch, stage, studio_id) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING ${COLS}`,
-        [newCode(), String(name).slice(0, 80), String(email || '').slice(0, 120), String(item).slice(0, 80), String(eta || '').slice(0, 20),
-          String(req.body.batch || '').trim().slice(0, 30), STAGES[0], req.studio.id]
+        `INSERT INTO orders (code, name, email, item, items, eta, batch, stage, studio_id) VALUES ($1,$2,$3,$4,$5::jsonb,$6,$7,$8,$9) RETURNING ${COLS}`,
+        [newCode(), String(name).slice(0, 80), String(email || '').slice(0, 120), itemSummary(items), JSON.stringify(items),
+          String(eta || '').slice(0, 20), String(req.body.batch || '').trim().slice(0, 30), STAGES[0], req.studio.id]
       );
       await addEvent(rows[0].code, STAGES[0]);
       return res.json(rows[0]);
@@ -246,17 +263,24 @@ app.post('/api/orders', requireStudio, wrap(async (req, res) => {
 app.patch('/api/orders/:code', requireStudio, wrap(async (req, res) => {
   const { stage, eta, batch } = req.body || {};
   if (stage !== undefined && !STAGES.includes(stage)) return res.status(400).json({ error: 'Bad stage' });
+  let items = null;
+  if (req.body.items !== undefined) {
+    items = cleanItems(req.body.items);
+    if (!items || !items.length) return res.status(400).json({ error: 'Add at least one item' });
+  }
   const before = await pool.query('SELECT stage FROM orders WHERE code = $1 AND studio_id = $2', [req.params.code, req.studio.id]);
   if (!before.rows.length) return res.status(404).json({ error: 'Order not found' });
   const stageChanged = stage !== undefined && stage !== before.rows[0].stage;
   const { rows } = await pool.query(
     `UPDATE orders SET stage = COALESCE($2::text, stage), eta = COALESCE($3::text, eta), batch = COALESCE($4::text, batch),
+       items = COALESCE($7::jsonb, items), item = COALESCE($8::text, item),
        problem = CASE WHEN $5::boolean THEN false ELSE problem END,
        note = CASE WHEN $5::boolean THEN '' ELSE note END,
        updated = now()
      WHERE code = $1 AND studio_id = $6 RETURNING ${COLS}`,
     [req.params.code, stage ?? null, eta === undefined ? null : String(eta).slice(0, 20),
-      batch === undefined ? null : String(batch).trim().slice(0, 30), stageChanged, req.studio.id]
+      batch === undefined ? null : String(batch).trim().slice(0, 30), stageChanged, req.studio.id,
+      items ? JSON.stringify(items) : null, items ? itemSummary(items) : null]
   );
   const o = rows[0];
   if (stageChanged) {

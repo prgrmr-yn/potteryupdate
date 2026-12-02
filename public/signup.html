@@ -37,6 +37,9 @@ input:focus{outline:none;border-color:var(--clay);box-shadow:0 0 0 4px color-mix
 .swatches span{display:block;width:34px;height:34px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1.5px var(--sand);cursor:pointer}
 .swatches input:checked+span{box-shadow:0 0 0 2.5px var(--ink)}
 .swatches input:focus-visible+span{outline:2px solid var(--clay);outline-offset:2px}
+.meter{height:6px;background:var(--sand);border-radius:3px;margin-top:8px;overflow:hidden}
+.meter span{display:block;height:100%;width:0;border-radius:3px;transition:width .2s,background .2s}
+.linkbtn{background:none;border:0;color:var(--clay-dark);padding:0;font:inherit;font-size:14px;font-weight:600;text-decoration:underline;cursor:pointer;margin-top:8px}
 .show{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;color:var(--ink-soft);margin-top:8px}
 .show input{accent-color:var(--clay);margin:0}
 .plan{background:#F2EBE3;border-radius:16px;padding:18px 20px;margin:24px 0 18px}
@@ -89,10 +92,13 @@ button.main:disabled{opacity:.6;cursor:wait}
       <div class="field"><label for="firstName">First name</label><input id="firstName" name="first_name" type="text" placeholder="Jane" autocomplete="given-name" maxlength="40"></div>
       <div class="field"><label for="lastName">Last name</label><input id="lastName" name="last_name" type="text" placeholder="Potter" autocomplete="family-name" maxlength="40"></div>
     </div>
-    <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" placeholder="you@example.com" autocomplete="email" maxlength="120"></div>
+    <div class="field"><label for="email">Email</label><input id="email" name="studio_login" placeholder="you@example.com" maxlength="120" type="text" inputmode="email" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" readonly onfocus="this.removeAttribute('readonly')" data-1p-ignore data-lpignore="true" data-form-type="other"></div>
     <div class="field">
       <label for="password">Password</label>
       <input id="password" name="new_password" type="password" placeholder="At least 8 characters" autocomplete="new-password">
+      <div class="meter"><span id="meterBar"></span></div>
+      <div class="hint" id="meterText"></div>
+      <button id="suggest" type="button" class="linkbtn">Suggest a strong password</button>
     </div>
     <div class="field">
       <label for="confirm">Confirm password</label>
@@ -144,6 +150,29 @@ async function checkSlug(){
     st.textContent=d.available?'Available: '+location.host+'/s/'+v:d.reason;
   }catch{}
 }
+function strength(p){
+  if(!p)return {w:0,c:'#E6D8CA',t:''};
+  const classes=[/[a-z]/,/[A-Z]/,/\d/,/[^A-Za-z0-9]/].filter(r=>r.test(p)).length;
+  if(p.length<8)return {w:15,c:'#A5392B',t:'Too short'};
+  if(p.length<10||classes<2)return {w:40,c:'#C0763A',t:'Weak. Try a longer password with a mix of characters.'};
+  if(p.length>=12&&classes>=3)return {w:100,c:'#5E7A4B',t:'Strong'};
+  return {w:70,c:'#B58A2F',t:'Okay. A little longer would be stronger.'};
+}
+function showStrength(){const s=strength($('password').value);$('meterBar').style.width=s.w+'%';$('meterBar').style.background=s.c;$('meterText').textContent=s.t;}
+$('password').addEventListener('input',showStrength);
+function strongPassword(){
+  const sets=['abcdefghjkmnpqrstuvwxyz','ABCDEFGHJKLMNPQRSTUVWXYZ','23456789','!@#$%&*?'];
+  const all=sets.join('');const a=new Uint32Array(18);crypto.getRandomValues(a);
+  const out=Array.from(a,n=>all[n%all.length]);
+  sets.forEach((s,i)=>{out[i]=s[a[i+10]%s.length];});
+  for(let i=out.length-1;i>0;i--){const j=a[i]%(i+1);[out[i],out[j]]=[out[j],out[i]];}
+  return out.join('');
+}
+$('suggest').onclick=()=>{
+  const p=strongPassword();$('password').value=p;$('confirm').value=p;
+  $('showPw').checked=true;$('showPw').dispatchEvent(new Event('change'));
+  showStrength();$('meterText').textContent='Strong. Save it in your password manager before you continue.';
+};
 $('showPw').onchange=()=>{const t=$('showPw').checked?'text':'password';$('password').type=t;$('confirm').type=t;};
 
 fetch('/api/signup/config').then(r=>r.json()).then(c=>{
@@ -158,7 +187,7 @@ $('form').addEventListener('submit',async e=>{
   if(!$('slug').value)return msg.textContent='Choose your studio link';
   if($('slugStatus').classList.contains('bad'))return msg.textContent=$('slugStatus').textContent;
   if(!$('firstName').value.trim())return msg.textContent='Enter your first name';
-  if(!$('email').value.trim())return msg.textContent='Enter your email';
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test($('email').value.trim()))return msg.textContent='Enter a valid email';
   if($('password').value.length<8)return msg.textContent='Password must be at least 8 characters';
   if($('password').value!==$('confirm').value)return msg.textContent="Passwords don't match";
   $('go').disabled=true;$('go').textContent='Creating your studio…';
