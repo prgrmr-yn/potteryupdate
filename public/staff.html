@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Studio orders</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#222}
+input,select,button{padding:8px;font-size:16px;margin:2px 0}
+.card{border:1px solid #ddd;border-radius:8px;padding:12px;margin:10px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
+#msg{color:#b00}
+</style>
+</head>
+<body>
+<h1>Studio orders</h1>
+<div id="login">
+  <input id="pw" type="password" placeholder="Staff password">
+  <button id="go">Sign in</button>
+</div>
+<p id="msg"></p>
+<div id="app" hidden>
+  <div class="card">
+    <strong>New order</strong>
+    <div class="row"><input id="name" placeholder="Customer name"><input id="email" type="email" placeholder="Email (optional)"></div>
+    <div class="row"><input id="item" placeholder="Item, e.g. Mug"><input id="eta" placeholder="Ready around, e.g. 20 Dec"></div>
+    <button id="add">Create order</button>
+  </div>
+  <div id="list"></div>
+</div>
+<script>
+let pw='';const msg=document.getElementById('msg');
+async function api(method,url,body){
+  const r=await fetch(url,{method,headers:{'Content-Type':'application/json','x-admin-password':pw},body:body?JSON.stringify(body):undefined});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.error||'Something went wrong');
+  return d;
+}
+function el(t,txt,cls){const e=document.createElement(t);if(txt)e.textContent=txt;if(cls)e.className=cls;return e;}
+async function refresh(){
+  const {orders,stages}=await api('GET','/api/orders');
+  const list=document.getElementById('list');list.textContent='';
+  orders.slice().reverse().forEach(o=>{
+    const c=el('div','','card');
+    c.appendChild(el('strong',o.code+' · '+o.name+' · '+o.item));
+    const row=el('div','','row');
+    const sel=el('select');stages.forEach(s=>{const op=el('option',s);if(s===o.stage)op.selected=true;sel.appendChild(op);});
+    const eta=el('input');eta.value=o.eta||'';eta.placeholder='Ready around';
+    const btn=el('button','Update');
+    btn.onclick=async()=>{try{msg.textContent='';await api('PATCH','/api/orders/'+o.code,{stage:sel.value,eta:eta.value});btn.textContent='Saved';setTimeout(()=>btn.textContent='Update',1200);}catch(e){msg.textContent=e.message;}};
+    row.append(sel,eta,btn);c.appendChild(row);list.appendChild(c);
+  });
+}
+document.getElementById('go').onclick=async()=>{
+  pw=document.getElementById('pw').value;
+  try{await refresh();document.getElementById('login').hidden=true;document.getElementById('app').hidden=false;msg.textContent='';}
+  catch(e){msg.textContent=e.message;}
+};
+document.getElementById('add').onclick=async()=>{
+  try{
+    const o=await api('POST','/api/orders',{name:name.value,email:email.value,item:item.value,eta:eta.value});
+    msg.textContent='';alert('Order code for the customer: '+o.code);
+    name.value=email.value=item.value=eta.value='';await refresh();
+  }catch(e){msg.textContent=e.message;}
+};
+</script>
+</body>
+</html>

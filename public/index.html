@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Track your pottery</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:420px;margin:0 auto;padding:24px;color:#222}
+form{display:flex;gap:8px}input{flex:1;padding:10px;font-size:16px}button{padding:10px 16px;font-size:16px}
+ul{list-style:none;padding:0}li{padding:8px 0;color:#999}li.done{color:#2a7a3b}li.now{color:#000;font-weight:600}
+#err{color:#b00}.eta{color:#666}
+</style>
+</head>
+<body>
+<h1>Track your pottery</h1>
+<form id="f"><input id="code" placeholder="PT-ABC123" autocomplete="off" required><button>Check</button></form>
+<p id="err"></p>
+<div id="result" hidden>
+  <h2 id="item"></h2>
+  <p class="eta" id="eta"></p>
+  <ul id="stages"></ul>
+</div>
+<script>
+const f=document.getElementById('f'),err=document.getElementById('err'),box=document.getElementById('result');
+async function check(code){
+  err.textContent='';box.hidden=true;
+  const r=await fetch('/api/track/'+encodeURIComponent(code));
+  if(!r.ok){err.textContent="We couldn't find that code. Check it and try again.";return;}
+  const d=await r.json();
+  document.getElementById('item').textContent=d.item;
+  document.getElementById('eta').textContent=d.eta?'Estimated ready: '+d.eta:'';
+  const ul=document.getElementById('stages');ul.textContent='';
+  const idx=d.stages.indexOf(d.stage);
+  d.stages.forEach((s,i)=>{const li=document.createElement('li');
+    li.textContent=(i<idx?'✓ ':i===idx?'● ':'○ ')+s;
+    li.className=i<idx?'done':i===idx?'now':'';ul.appendChild(li);});
+  box.hidden=false;
+}
+f.addEventListener('submit',e=>{e.preventDefault();const c=document.getElementById('code').value.trim();
+  history.replaceState(null,'','?code='+encodeURIComponent(c));check(c);});
+const q=new URLSearchParams(location.search).get('code');
+if(q){document.getElementById('code').value=q;check(q);}
+</script>
+</body>
+</html>
