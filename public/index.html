@@ -5,41 +5,140 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Track your pottery</title>
 <style>
-body{font-family:system-ui,sans-serif;max-width:420px;margin:0 auto;padding:24px;color:#222}
-form{display:flex;gap:8px}input{flex:1;padding:10px;font-size:16px}button{padding:10px 16px;font-size:16px}
-ul{list-style:none;padding:0}li{padding:8px 0;color:#999}li.done{color:#2a7a3b}li.now{color:#000;font-weight:600}
-#err{color:#b00}.eta{color:#666}
+:root{--clay:#B85C38;--clay-dark:#964625;--clay-soft:#F3DFD3;--cream:#F7F0E8;--card:#FFFBF7;--sand:#E6D8CA;--ink:#3A2A21;--ink-soft:#7B665A;--ok:#5E7A4B;--err:#A5392B}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5}
+.wrap{max-width:480px;margin:0 auto;padding:28px 18px 60px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+.mark{width:42px;height:42px;border-radius:50%;background:var(--clay);color:#fff;display:flex;align-items:center;justify-content:center;font-family:Georgia,serif;font-size:20px}
+h1{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:26px;margin:0}
+.sub{color:var(--ink-soft);font-size:14px;margin:0}
+.card{background:var(--card);border:1px solid var(--sand);border-radius:16px;padding:20px;margin-bottom:16px}
+form{display:flex;gap:10px}
+input{flex:1;min-width:0;font:inherit;font-size:16px;color:var(--ink);background:#fff;border:1.5px solid var(--sand);border-radius:10px;padding:11px 13px;text-transform:uppercase}
+input::placeholder{color:#B8A89C;text-transform:none}
+input:focus{outline:none;border-color:var(--clay);box-shadow:0 0 0 4px rgba(184,92,56,.16)}
+button{font:inherit;font-size:16px;font-weight:600;border:0;border-radius:10px;padding:11px 20px;cursor:pointer;background:var(--clay);color:#fff}
+button:hover{background:var(--clay-dark)}
+#err{color:var(--err);font-size:14px;margin:10px 2px 0;min-height:0}
+h2{font-family:Georgia,serif;font-weight:400;font-size:22px;margin:0}
+.eta{color:var(--ink-soft);margin:2px 0 0;font-size:15px}
+.notice{background:#FBEAE4;border:1px solid #EBC3B6;border-radius:14px;padding:16px;margin:16px 0 4px}
+.notice strong{display:block;color:var(--err);margin-bottom:4px}
+.notice p{margin:0;white-space:pre-wrap}
+.notice small{display:block;color:var(--ink-soft);margin-top:8px}
+ol{list-style:none;margin:18px 0 0;padding:0}
+li{display:flex;gap:14px;position:relative;padding-bottom:20px}
+li:last-child{padding-bottom:0}
+li::before{content:"";position:absolute;left:11px;top:26px;bottom:2px;width:2px;background:var(--sand)}
+li:last-child::before{display:none}
+li.done::before{background:var(--ok)}
+.dot{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--sand);background:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff}
+li.done .dot{background:var(--ok);border-color:var(--ok)}
+li.now .dot{background:var(--clay);border-color:var(--clay)}
+li.now.problem .dot{background:var(--err);border-color:var(--err)}
+.body{flex:1;min-width:0}
+.name{font-weight:500;color:var(--ink-soft)}
+li.done .name{color:var(--ink)}
+li.now .name{font-weight:700;color:var(--ink)}
+.when{font-size:13px;color:var(--ink-soft)}
+li.now .when{color:var(--clay-dark);font-weight:600}
+li.now.problem .when{color:var(--err)}
+.future .name{color:#B8A89C}
 </style>
 </head>
 <body>
-<h1>Track your pottery</h1>
-<form id="f"><input id="code" placeholder="PT-ABC123" autocomplete="off" required><button>Check</button></form>
-<p id="err"></p>
-<div id="result" hidden>
-  <h2 id="item"></h2>
-  <p class="eta" id="eta"></p>
-  <ul id="stages"></ul>
+<div class="wrap">
+  <header>
+    <div class="mark" aria-hidden="true">C</div>
+    <div>
+      <h1>Track your pottery</h1>
+      <p class="sub">Enter the code you were given to see where your piece is up to.</p>
+    </div>
+  </header>
+
+  <div class="card">
+    <form id="f"><input id="code" placeholder="e.g. PT-ABC123" autocomplete="off" required><button>Check</button></form>
+    <p id="err" role="alert"></p>
+  </div>
+
+  <div id="result" class="card" hidden>
+    <h2 id="item"></h2>
+    <p class="eta" id="eta"></p>
+    <div id="notice" class="notice" hidden>
+      <strong>A message from the studio</strong>
+      <p id="noteText"></p>
+      <small id="noteWhen"></small>
+    </div>
+    <ol id="stages"></ol>
+  </div>
 </div>
 <script>
-const f=document.getElementById('f'),err=document.getElementById('err'),box=document.getElementById('result');
-async function check(code){
-  err.textContent='';box.hidden=true;
-  const r=await fetch('/api/track/'+encodeURIComponent(code));
-  if(!r.ok){err.textContent="We couldn't find that code. Check it and try again.";return;}
-  const d=await r.json();
-  document.getElementById('item').textContent=d.item;
-  document.getElementById('eta').textContent=d.eta?'Estimated ready: '+d.eta:'';
-  const ul=document.getElementById('stages');ul.textContent='';
+const $=id=>document.getElementById(id);
+function el(t,txt,cls){const e=document.createElement(t);if(txt)e.textContent=txt;if(cls)e.className=cls;return e;}
+
+function render(d){
+  const tz=d.tz;
+  const dayFmt=new Intl.DateTimeFormat('en-CA',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit'});
+  const shortFmt=new Intl.DateTimeFormat('en-AU',{timeZone:tz,day:'numeric',month:'short'});
+  const dayNum=t=>{const [y,m,dd]=dayFmt.format(new Date(t)).split('-').map(Number);return Date.UTC(y,m-1,dd)/86400000;};
+  const start=dayNum(d.created);
+  const dn=t=>Math.max(1,dayNum(t)-start+1);
+  const dateOf=t=>shortFmt.format(new Date(t));
+
+  $('item').textContent=d.item;
+  $('eta').textContent=d.eta?'Estimated ready: '+d.eta:'';
+
+  const notice=$('notice');
+  if(d.problem&&d.note){
+    $('noteText').textContent=d.note;
+    $('noteWhen').textContent=d.noteAt?dateOf(d.noteAt):'';
+    notice.hidden=false;
+  }else notice.hidden=true;
+
+  const ol=$('stages');ol.textContent='';
   const idx=d.stages.indexOf(d.stage);
-  d.stages.forEach((s,i)=>{const li=document.createElement('li');
-    li.textContent=(i<idx?'✓ ':i===idx?'● ':'○ ')+s;
-    li.className=i<idx?'done':i===idx?'now':'';ul.appendChild(li);});
-  box.hidden=false;
+  d.stages.forEach((s,i)=>{
+    const li=el('li');
+    li.className=i<idx?'done':i===idx?'now':'future';
+    if(i===idx&&d.problem)li.classList.add('problem');
+    const dot=el('div',i<idx?'✓':(i===idx&&d.problem?'!':''),'dot');
+    const body=el('div','','body');
+    body.appendChild(el('div',s,'name'));
+
+    let j=-1;d.events.forEach((e,k)=>{if(e.stage===s)j=k;});
+    if(j>=0&&i<=idx){
+      const from=d.events[j].at,next=d.events[j+1];
+      let txt='';
+      if(i===idx){
+        txt='Since Day '+dn(from)+' · '+dateOf(from);
+        if(d.problem)txt='Problem found · Day '+dn(d.noteAt||from);
+      }else if(next){
+        const a=dn(from),b=dn(next.at);
+        txt=(a===b?'Day '+a:'Day '+a+'–'+b)+' · '+(dateOf(from)===dateOf(next.at)?dateOf(from):dateOf(from)+' to '+dateOf(next.at));
+      }
+      if(txt)body.appendChild(el('div',txt,'when'));
+    }
+    li.append(dot,body);ol.appendChild(li);
+  });
+  $('result').hidden=false;
 }
-f.addEventListener('submit',e=>{e.preventDefault();const c=document.getElementById('code').value.trim();
-  history.replaceState(null,'','?code='+encodeURIComponent(c));check(c);});
+
+async function check(code){
+  $('err').textContent='';$('result').hidden=true;
+  try{
+    const r=await fetch('/api/track/'+encodeURIComponent(code));
+    if(!r.ok){$('err').textContent="We couldn't find that code. Check it and try again.";return;}
+    render(await r.json());
+  }catch{$('err').textContent="Couldn't load your order. Try again in a moment.";}
+}
+$('f').addEventListener('submit',e=>{
+  e.preventDefault();const c=$('code').value.trim();
+  history.replaceState(null,'','?code='+encodeURIComponent(c));check(c);
+});
 const q=new URLSearchParams(location.search).get('code');
-if(q){document.getElementById('code').value=q;check(q);}
+if(q){$('code').value=q;check(q);}
 </script>
 </body>
 </html>

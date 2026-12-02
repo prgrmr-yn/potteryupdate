@@ -25,11 +25,17 @@ h1{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:26px;ma
 .grid .full{grid-column:1/-1}
 @media(max-width:480px){.grid{grid-template-columns:1fr}}
 label{display:block;font-size:13px;font-weight:600;color:var(--ink-soft);margin-bottom:5px;letter-spacing:.02em}
-input,select{width:100%;font:inherit;font-size:16px;color:var(--ink);background:#fff;border:1.5px solid var(--sand);border-radius:10px;padding:11px 13px;transition:border-color .15s,box-shadow .15s;appearance:none;-webkit-appearance:none}
+input,select,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:#fff;border:1.5px solid var(--sand);border-radius:10px;padding:11px 13px;transition:border-color .15s,box-shadow .15s;appearance:none;-webkit-appearance:none}
 select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%237B665A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:36px}
-input::placeholder{color:#B8A89C}
-input:hover,select:hover{border-color:#D3BFAE}
-input:focus,select:focus{outline:none;border-color:var(--clay);box-shadow:0 0 0 4px rgba(184,92,56,.16)}
+input::placeholder,textarea::placeholder{color:#B8A89C}
+textarea{resize:vertical;min-height:110px;line-height:1.45}
+input[type=checkbox]{width:auto;appearance:auto;-webkit-appearance:checkbox;accent-color:var(--clay);padding:0;margin:0}
+.check{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:500;color:var(--ink);margin:0 0 6px;letter-spacing:0}
+.probbanner{background:#FBEAE4;border:1px solid #EBC3B6;border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:14px}
+.probbanner strong{color:var(--err)}
+.probbanner p{margin:4px 0 6px;white-space:pre-wrap}
+input:hover,select:hover,textarea:hover{border-color:#D3BFAE}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--clay);box-shadow:0 0 0 4px rgba(184,92,56,.16)}
 .field{margin-bottom:0}
 .hint{font-size:12px;color:var(--ink-soft);margin-top:4px}
 button{font:inherit;font-size:16px;font-weight:600;border:0;border-radius:10px;padding:11px 20px;cursor:pointer;background:var(--clay);color:#fff;transition:background .15s,transform .05s}
@@ -71,6 +77,7 @@ dialog{border:1px solid var(--sand);border-radius:18px;background:var(--card);co
 dialog::backdrop{background:rgba(58,42,33,.45)}
 dialog h2{font-family:Georgia,serif;font-weight:400;font-size:20px;margin:0 0 16px}
 dialog .field{margin-bottom:14px}
+dialog textarea{margin-top:0}
 dialog .btnrow{margin-top:6px}
 </style>
 </head>
@@ -144,6 +151,21 @@ dialog .btnrow{margin-top:6px}
   <div class="btnrow">
     <button id="dlgCancel" type="button" class="ghost">Cancel</button>
     <button id="dlgGo" type="button">Update</button>
+  </div>
+</dialog>
+
+<dialog id="probDialog">
+  <h2>Message the customer</h2>
+  <div class="field">
+    <label for="probText">Message</label>
+    <textarea id="probText" rows="5"></textarea>
+    <div class="hint">Shown on the customer's tracking page. Moving the order to another stage later clears it.</div>
+  </div>
+  <label class="check" id="probNotifyRow"><input type="checkbox" id="probNotify"><span id="probNotifyLabel"></span></label>
+  <p id="probMsg" class="msg" role="alert"></p>
+  <div class="btnrow">
+    <button id="probCancel" type="button" class="ghost">Cancel</button>
+    <button id="probSend" type="button">Send message</button>
   </div>
 </dialog>
 
@@ -245,6 +267,15 @@ function orderCard(o){
   head.append(left,el('span',o.code,'code'));
   c.appendChild(head);
   const barBox=el('div');barBox.appendChild(bar(stages,o.stage));c.appendChild(barBox);
+  if(o.problem){
+    const pb=el('div','','probbanner');
+    pb.appendChild(el('strong','Problem reported'));
+    pb.appendChild(el('p',o.note));
+    const clr=el('button','Clear message','linkbtn');
+    clr.style.marginTop='0';
+    clr.onclick=async()=>{try{await api('DELETE','/api/orders/'+o.code+'/problem');await refresh();}catch(e){alert(e.message);}};
+    pb.appendChild(clr);c.appendChild(pb);
+  }
   const ctl=el('div','','controls');
   const f1=el('div'),f2=el('div'),f3=el('div','','full');
   f1.appendChild(el('label','Stage'));
@@ -273,9 +304,32 @@ function orderCard(o){
     try{await api('DELETE','/api/orders/'+o.code);await refresh();}catch(e){alert(e.message);}
   };
   row.append(btn,del);
-  ctl.append(f1,f2,f3,row);c.appendChild(ctl);
+  const prWrap=el('div','','full');
+  const pr=el('button',o.problem?'Edit problem message':'Report a problem (e.g. broke in the kiln)','linkbtn');
+  pr.style.marginTop='0';
+  pr.onclick=()=>openProblem(o);
+  prWrap.appendChild(pr);
+  ctl.append(f1,f2,f3,row,prWrap);c.appendChild(ctl);
   return c;
 }
+
+const pdlg=$('probDialog');let probOrder=null;
+function openProblem(o){
+  probOrder=o;
+  $('probText').value=o.problem&&o.note?o.note:"Hi "+o.name.split(' ')[0]+", we're so sorry. Your "+o.item+" broke during firing. Please get in touch and we'll work out the best way to make it right.";
+  $('probNotifyRow').hidden=!o.email;
+  $('probNotify').checked=!o.problem;
+  $('probNotifyLabel').textContent='Also email '+o.email;
+  $('probMsg').textContent='';
+  pdlg.showModal();
+}
+$('probCancel').onclick=()=>pdlg.close();
+$('probSend').onclick=async()=>{
+  try{
+    await api('POST','/api/orders/'+probOrder.code+'/problem',{message:$('probText').value,notify:!!probOrder.email&&$('probNotify').checked});
+    pdlg.close();await refresh();
+  }catch(e){$('probMsg').textContent=e.message;}
+};
 
 const dlg=$('batchDialog');
 function dlgRefreshSummary(){
