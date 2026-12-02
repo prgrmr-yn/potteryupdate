@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Studio owner</title>
+<style>
+:root{--clay:#B85C38;--clay-dark:#964625;--clay-soft:#F3DFD3;--cream:#F7F0E8;--card:#FFFBF7;--sand:#E6D8CA;--ink:#3A2A21;--ink-soft:#7B665A;--ok:#5E7A4B;--err:#A5392B}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5}
+.wrap{max-width:680px;margin:0 auto;padding:28px 18px 60px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+.mark{width:42px;height:42px;border-radius:50%;background:var(--clay);color:#fff;display:flex;align-items:center;justify-content:center;font-family:Georgia,serif;font-size:20px}
+h1{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:26px;margin:0}
+.sub{color:var(--ink-soft);font-size:14px;margin:0}
+.card{background:var(--card);border:1px solid var(--sand);border-radius:16px;padding:20px;margin-bottom:16px}
+.card h2{font-family:Georgia,serif;font-weight:400;font-size:19px;margin:0 0 14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid .full{grid-column:1/-1}
+@media(max-width:520px){.grid{grid-template-columns:1fr}}
+label{display:block;font-size:13px;font-weight:600;color:var(--ink-soft);margin-bottom:5px}
+input[type=text],input[type=email],input[type=password]{width:100%;font:inherit;font-size:16px;color:var(--ink);background:#fff;border:1.5px solid var(--sand);border-radius:10px;padding:11px 13px}
+input:focus{outline:none;border-color:var(--clay);box-shadow:0 0 0 4px rgba(184,92,56,.16)}
+.hint{font-size:12px;color:var(--ink-soft);margin-top:4px}
+button{font:inherit;font-size:16px;font-weight:600;border:0;border-radius:10px;padding:11px 20px;cursor:pointer;background:var(--clay);color:#fff}
+button:hover{background:var(--clay-dark)}
+button.ghost{background:var(--clay-soft);color:var(--clay-dark)}button.ghost:hover{background:#EBCDBC}
+button.small{padding:7px 13px;font-size:14px}
+button.danger{background:transparent;color:var(--err);border:1.5px solid #E7C3BC}button.danger:hover{background:#F8E6E2}
+.msg{min-height:20px;font-size:14px;color:var(--err);margin:8px 0 0}
+.row{display:flex;gap:10px;align-items:center}
+.row input{flex:1}
+.swatches{display:flex;gap:8px;flex-wrap:wrap}
+.swatches label{margin:0}
+.swatches input{position:absolute;opacity:0;pointer-events:none}
+.swatches span{display:block;width:32px;height:32px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1.5px var(--sand);cursor:pointer}
+.swatches input:checked+span{box-shadow:0 0 0 2.5px var(--ink)}
+.swatches input:focus-visible+span{outline:2px solid var(--clay);outline-offset:2px}
+.created{background:#EAF1E3;border:1px solid #C9DABB;color:#2F4423}
+.created pre{white-space:pre-wrap;word-break:break-word;font:14px/1.6 ui-monospace,Menlo,monospace;background:#fff;border:1px solid #C9DABB;border-radius:10px;padding:12px;margin:10px 0}
+.studio{display:flex;gap:14px;align-items:flex-start}
+.dot{flex:none;width:40px;height:40px;border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center;font-family:Georgia,serif;font-size:18px}
+.studio .info{flex:1;min-width:0}
+.studio .nm{font-weight:600}
+.studio .meta{font-size:13px;color:var(--ink-soft);word-break:break-all}
+.off{opacity:.6}
+.tag{font-size:12px;font-weight:600;background:#EFE6DC;color:var(--ink-soft);padding:2px 8px;border-radius:999px;margin-left:6px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.login{max-width:380px;margin:60px auto 0}
+dialog{border:1px solid var(--sand);border-radius:18px;background:var(--card);color:var(--ink);padding:22px;width:calc(100% - 32px);max-width:420px}
+dialog::backdrop{background:rgba(58,42,33,.45)}
+dialog h2{font-family:Georgia,serif;font-weight:400;font-size:20px;margin:0 0 16px}
+dialog .f{margin-bottom:14px}
+.btns{display:flex;gap:10px;margin-top:6px}.btns button{flex:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="mark" aria-hidden="true">C</div>
+    <div>
+      <h1>Studio owner</h1>
+      <p class="sub">Set up studios and give them their own login.</p>
+    </div>
+  </header>
+
+  <div id="login" class="card login">
+    <h2>Owner sign in</h2>
+    <div class="f"><label for="opw">Owner password</label><input id="opw" type="password" autocomplete="current-password"></div>
+    <button id="go" style="width:100%;margin-top:10px">Sign in</button>
+    <p id="loginMsg" class="msg" role="alert"></p>
+  </div>
+
+  <div id="app" hidden>
+    <div id="createdBox" class="card created" hidden>
+      <h2>Studio created</h2>
+      <div>Send these details to the studio. The password is only shown now.</div>
+      <pre id="createdText"></pre>
+      <button id="copyCreated" class="small" type="button">Copy details</button>
+    </div>
+
+    <div class="card">
+      <h2>Add a studio</h2>
+      <div class="grid">
+        <div><label for="sName">Studio name</label><input id="sName" type="text" placeholder="Clay Corner" autocomplete="off"></div>
+        <div><label for="sEmail">Login email</label><input id="sEmail" type="email" placeholder="hello@claycorner.com" autocomplete="off"></div>
+        <div class="full">
+          <label for="sPass">Password</label>
+          <div class="row"><input id="sPass" type="text" autocomplete="off" placeholder="At least 8 characters"><button id="gen" type="button" class="ghost small">Generate</button></div>
+        </div>
+        <div class="full"><label for="sContact">Contact line for customers (optional)</label><input id="sContact" type="text" placeholder="Open Tue–Sat · 03 9000 0000 · 12 Clay St, Fitzroy" autocomplete="off"><div class="hint">Shown at the bottom of their customer tracking page and in pickup emails.</div></div>
+        <div class="full"><label>Brand colour</label><div class="swatches" id="sSwatches"></div></div>
+      </div>
+      <button id="create" style="width:100%;margin-top:16px">Create studio</button>
+      <p id="msg" class="msg" role="alert"></p>
+    </div>
+
+    <h2 style="font-family:Georgia,serif;font-weight:400;font-size:19px;margin:24px 2px 12px">Studios</h2>
+    <div id="list"></div>
+  </div>
+</div>
+
+<dialog id="dlg">
+  <h2>Edit studio</h2>
+  <div class="f"><label for="eName">Studio name</label><input id="eName" type="text"></div>
+  <div class="f"><label for="eEmail">Login email</label><input id="eEmail" type="email"></div>
+  <div class="f"><label for="eContact">Contact line</label><input id="eContact" type="text"></div>
+  <div class="f"><label>Brand colour</label><div class="swatches" id="eSwatches"></div></div>
+  <div class="f"><label for="ePass">New password</label><input id="ePass" type="text" autocomplete="off" placeholder="Leave blank to keep the current one"></div>
+  <p id="eMsg" class="msg" role="alert"></p>
+  <div class="btns"><button id="eCancel" type="button" class="ghost">Cancel</button><button id="eSave" type="button">Save</button></div>
+</dialog>
+
+<script>
+const COLORS=['#B85C38','#8C6A4F','#6F7F5C','#4F7A8A','#7A5C8C','#C0763A','#B5485D','#3F4A5A'];
+let opw='',studios=[],editing=null;
+const $=id=>document.getElementById(id);
+function el(t,txt,cls){const e=document.createElement(t);if(txt)e.textContent=txt;if(cls)e.className=cls;return e;}
+async function api(method,url,body){
+  const r=await fetch(url,{method,headers:{'Content-Type':'application/json','x-owner-password':opw},body:body?JSON.stringify(body):undefined});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.error||'Something went wrong');
+  return d;
+}
+function swatches(box,name,selected){
+  box.textContent='';
+  COLORS.forEach(c=>{
+    const l=el('label');const i=el('input');i.type='radio';i.name=name;i.value=c;i.checked=c===selected;
+    const s=el('span');s.style.background=c;s.title=c;l.append(i,s);box.appendChild(l);
+  });
+}
+const picked=name=>(document.querySelector('input[name='+name+']:checked')||{}).value||COLORS[0];
+function genPassword(){
+  const chars='abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const a=new Uint32Array(12);crypto.getRandomValues(a);
+  return Array.from(a,n=>chars[n%chars.length]).join('');
+}
+const origin=location.origin;
+
+async function load(){
+  const d=await api('GET','/api/owner/studios');
+  studios=d.studios;render();
+}
+function render(){
+  const list=$('list');list.textContent='';
+  if(!studios.length){list.appendChild(el('div','No studios yet. Add your first one above.','card'));return;}
+  studios.forEach(s=>{
+    const c=el('div','','card studio'+(s.active?'':' off'));
+    const dot=el('div',s.name.charAt(0).toUpperCase(),'dot');dot.style.background=s.color;
+    const info=el('div','','info');
+    const nm=el('div',s.name,'nm');if(!s.active)nm.appendChild(el('span','Disabled','tag'));
+    info.appendChild(nm);
+    info.appendChild(el('div',s.email+' · '+s.orders+(s.orders===1?' order':' orders'),'meta'));
+    info.appendChild(el('div',origin+'/s/'+s.slug,'meta'));
+    const act=el('div','','actions');
+    const copy=el('button','Copy customer link','ghost small');
+    copy.onclick=async()=>{try{await navigator.clipboard.writeText(origin+'/s/'+s.slug);copy.textContent='Copied';setTimeout(()=>copy.textContent='Copy customer link',1200);}catch{}};
+    const edit=el('button','Edit','ghost small');edit.onclick=()=>openEdit(s);
+    const tog=el('button',s.active?'Disable':'Enable','danger small');
+    tog.onclick=async()=>{
+      if(s.active&&!confirm('Disable '+s.name+'? Their staff can no longer sign in and customers can\'t see their orders. You can enable them again later.'))return;
+      try{await api('PATCH','/api/owner/studios/'+s.id,{active:!s.active});await load();}catch(e){alert(e.message);}
+    };
+    act.append(copy,edit,tog);info.appendChild(act);
+    c.append(dot,info);list.appendChild(c);
+  });
+}
+function openEdit(s){
+  editing=s;
+  $('eName').value=s.name;$('eEmail').value=s.email;$('eContact').value=s.contact||'';$('ePass').value='';$('eMsg').textContent='';
+  swatches($('eSwatches'),'ecolor',s.color);
+  $('dlg').showModal();
+}
+$('eCancel').onclick=()=>$('dlg').close();
+$('eSave').onclick=async()=>{
+  const body={name:$('eName').value,email:$('eEmail').value,contact:$('eContact').value,color:picked('ecolor')};
+  if($('ePass').value)body.password=$('ePass').value;
+  try{await api('PATCH','/api/owner/studios/'+editing.id,body);$('dlg').close();await load();}
+  catch(e){$('eMsg').textContent=e.message;}
+};
+
+async function signIn(){
+  opw=$('opw').value;
+  try{await load();$('login').hidden=true;$('app').hidden=false;$('loginMsg').textContent='';}
+  catch(e){$('loginMsg').textContent=e.message;}
+}
+$('go').onclick=signIn;
+$('opw').addEventListener('keydown',e=>{if(e.key==='Enter')signIn();});
+
+swatches($('sSwatches'),'scolor',COLORS[0]);
+$('gen').onclick=()=>{$('sPass').value=genPassword();};
+$('create').onclick=async()=>{
+  try{
+    $('msg').textContent='';
+    const body={name:$('sName').value,email:$('sEmail').value,password:$('sPass').value,contact:$('sContact').value,color:picked('scolor')};
+    const s=await api('POST','/api/owner/studios',body);
+    const text=['Studio: '+s.name,'Staff sign in: '+origin+'/staff','Email: '+s.email,'Password: '+body.password,'','Customer tracking page: '+origin+'/s/'+s.slug].join('\n');
+    $('createdText').textContent=text;$('createdBox').hidden=false;
+    ['sName','sEmail','sPass','sContact'].forEach(id=>$(id).value='');
+    await load();
+    $('createdBox').scrollIntoView({behavior:'smooth',block:'start'});
+  }catch(e){$('msg').textContent=e.message;}
+};
+$('copyCreated').onclick=async()=>{
+  try{await navigator.clipboard.writeText($('createdText').textContent);$('copyCreated').textContent='Copied';setTimeout(()=>$('copyCreated').textContent='Copy details',1200);}catch{}
+};
+</script>
+</body>
+</html>

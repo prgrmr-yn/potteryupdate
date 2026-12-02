@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Track your pottery</title>
 <style>
-:root{--clay:#B85C38;--clay-dark:#964625;--clay-soft:#F3DFD3;--cream:#F7F0E8;--card:#FFFBF7;--sand:#E6D8CA;--ink:#3A2A21;--ink-soft:#7B665A;--ok:#5E7A4B;--err:#A5392B}
+:root{--clay:#B85C38;--clay-dark:color-mix(in srgb,var(--clay) 78%,black);--clay-soft:color-mix(in srgb,var(--clay) 16%,white);--cream:#F7F0E8;--card:#FFFBF7;--sand:#E6D8CA;--ink:#3A2A21;--ink-soft:#7B665A;--ok:#5E7A4B;--err:#A5392B}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--cream);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5}
@@ -18,7 +18,7 @@ h1{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:26px;ma
 form{display:flex;gap:10px}
 input{flex:1;min-width:0;font:inherit;font-size:16px;color:var(--ink);background:#fff;border:1.5px solid var(--sand);border-radius:10px;padding:11px 13px;text-transform:uppercase}
 input::placeholder{color:#B8A89C;text-transform:none}
-input:focus{outline:none;border-color:var(--clay);box-shadow:0 0 0 4px rgba(184,92,56,.16)}
+input:focus{outline:none;border-color:var(--clay);box-shadow:0 0 0 4px color-mix(in srgb,var(--clay) 18%,transparent)}
 button{font:inherit;font-size:16px;font-weight:600;border:0;border-radius:10px;padding:11px 20px;cursor:pointer;background:var(--clay);color:#fff}
 button:hover{background:var(--clay-dark)}
 #err{color:var(--err);font-size:14px;margin:10px 2px 0;min-height:0}
@@ -46,15 +46,16 @@ li.now .name{font-weight:700;color:var(--ink)}
 li.now .when{color:var(--clay-dark);font-weight:600}
 li.now.problem .when{color:var(--err)}
 .future .name{color:#B8A89C}
+.contact{text-align:center;color:var(--ink-soft);font-size:14px;margin:6px 0 0;white-space:pre-wrap}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <div class="mark" aria-hidden="true">C</div>
+    <div class="mark" id="mark" aria-hidden="true">C</div>
     <div>
-      <h1>Track your pottery</h1>
-      <p class="sub">Enter the code you were given to see where your piece is up to.</p>
+      <h1 id="title">Track your pottery</h1>
+      <p class="sub" id="subtitle">Enter the code you were given to see where your piece is up to.</p>
     </div>
   </header>
 
@@ -73,6 +74,7 @@ li.now.problem .when{color:var(--err)}
     </div>
     <ol id="stages"></ol>
   </div>
+  <p id="contact" class="contact" hidden></p>
 </div>
 <script>
 const $=id=>document.getElementById(id);
@@ -125,20 +127,42 @@ function render(d){
   $('result').hidden=false;
 }
 
+const slugMatch=location.pathname.match(/^\/s\/([^/]+)/);
+const slug=slugMatch?decodeURIComponent(slugMatch[1]):'';
+function brand(s){
+  if(!s)return;
+  document.documentElement.style.setProperty('--clay',s.color);
+  $('title').textContent=s.name;
+  $('subtitle').textContent='Track your pottery. Enter the code you were given.';
+  $('mark').textContent=s.name.charAt(0).toUpperCase();
+  document.title=s.name+' · Track your pottery';
+  if(s.contact){$('contact').textContent=s.contact;$('contact').hidden=false;}
+}
 async function check(code){
   $('err').textContent='';$('result').hidden=true;
   try{
-    const r=await fetch('/api/track/'+encodeURIComponent(code));
+    const r=await fetch('/api/track/'+encodeURIComponent(code)+(slug?'?store='+encodeURIComponent(slug):''));
     if(!r.ok){$('err').textContent="We couldn't find that code. Check it and try again.";return;}
-    render(await r.json());
+    const d=await r.json();
+    brand(d.studio);render(d);
   }catch{$('err').textContent="Couldn't load your order. Try again in a moment.";}
 }
 $('f').addEventListener('submit',e=>{
   e.preventDefault();const c=$('code').value.trim();
-  history.replaceState(null,'','?code='+encodeURIComponent(c));check(c);
+  history.replaceState(null,'',location.pathname+'?code='+encodeURIComponent(c));check(c);
 });
-const q=new URLSearchParams(location.search).get('code');
-if(q){$('code').value=q;check(q);}
+async function init(){
+  if(slug){
+    try{
+      const r=await fetch('/api/store/'+encodeURIComponent(slug));
+      if(!r.ok){$('err').textContent="We couldn't find that studio. Check the link and try again.";$('f').hidden=true;return;}
+      brand(await r.json());
+    }catch{}
+  }
+  const q=new URLSearchParams(location.search).get('code');
+  if(q){$('code').value=q;check(q);}
+}
+init();
 </script>
 </body>
 </html>

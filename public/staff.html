@@ -7,7 +7,7 @@
 <title>Studio orders</title>
 <style>
 :root{
-  --clay:#B85C38;--clay-dark:#964625;--clay-soft:#F3DFD3;
+  --clay:#B85C38;--clay-dark:color-mix(in srgb,var(--clay) 78%,black);--clay-soft:color-mix(in srgb,var(--clay) 16%,white);
   --cream:#F7F0E8;--card:#FFFBF7;--sand:#E6D8CA;
   --ink:#3A2A21;--ink-soft:#7B665A;--ok:#5E7A4B;--err:#A5392B;
 }
@@ -16,6 +16,15 @@
 body{margin:0;background:var(--cream);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5}
 .wrap{max-width:640px;margin:0 auto;padding:28px 18px 60px}
 header{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+header .grow{flex:1;min-width:0}
+button.small{padding:7px 13px;font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+.stat{background:var(--card);border:1px solid var(--sand);border-radius:14px;padding:12px 14px}
+.stat b{display:block;font-family:Georgia,serif;font-size:26px;font-weight:400;line-height:1.1}
+.stat span{font-size:12px;color:var(--ink-soft)}
+.linkrow{font-size:13px;color:var(--ink-soft);margin:0 2px 16px;word-break:break-all}
+.linkrow a{color:var(--clay-dark)}
+.linkrow .linkbtn{margin:0 0 0 6px}
 .mark{width:42px;height:42px;border-radius:50%;background:var(--clay);color:#fff;display:flex;align-items:center;justify-content:center;font-family:Georgia,serif;font-size:20px}
 h1{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:26px;margin:0}
 .sub{color:var(--ink-soft);font-size:14px;margin:0}
@@ -35,12 +44,12 @@ input[type=checkbox]{width:auto;appearance:auto;-webkit-appearance:checkbox;acce
 .probbanner strong{color:var(--err)}
 .probbanner p{margin:4px 0 6px;white-space:pre-wrap}
 input:hover,select:hover,textarea:hover{border-color:#D3BFAE}
-input:focus,select:focus,textarea:focus{outline:none;border-color:var(--clay);box-shadow:0 0 0 4px rgba(184,92,56,.16)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--clay);box-shadow:0 0 0 4px color-mix(in srgb,var(--clay) 18%,transparent)}
 .field{margin-bottom:0}
 .hint{font-size:12px;color:var(--ink-soft);margin-top:4px}
 button{font:inherit;font-size:16px;font-weight:600;border:0;border-radius:10px;padding:11px 20px;cursor:pointer;background:var(--clay);color:#fff;transition:background .15s,transform .05s}
 button:hover{background:var(--clay-dark)}button:active{transform:scale(.98)}
-button.ghost{background:var(--clay-soft);color:var(--clay-dark)}button.ghost:hover{background:#EBCDBC}
+button.ghost{background:var(--clay-soft);color:var(--clay-dark)}button.ghost:hover{background:color-mix(in srgb,var(--clay) 26%,white)}
 button.danger{background:transparent;color:var(--err);border:1.5px solid #E7C3BC}button.danger:hover{background:#F8E6E2}
 button.full{width:100%;margin-top:6px}
 .login{max-width:380px;margin:60px auto 0;text-align:center}
@@ -84,24 +93,26 @@ dialog .btnrow{margin-top:6px}
 <body>
 <div class="wrap">
   <header>
-    <div class="mark" aria-hidden="true">C</div>
-    <div>
-      <h1>Studio orders</h1>
-      <p class="sub">Create orders and update where each piece is up to.</p>
+    <div class="mark" id="mark" aria-hidden="true">C</div>
+    <div class="grow">
+      <h1 id="storeName">Studio orders</h1>
+      <p class="sub" id="greet">Sign in to manage your orders.</p>
     </div>
+    <button id="out" type="button" class="ghost small" hidden>Sign out</button>
   </header>
 
   <div id="login" class="card login">
-    <h2>Staff sign in</h2>
-    <div class="field">
-      <label for="pw">Password</label>
-      <input id="pw" type="password" placeholder="Enter staff password" autocomplete="current-password">
-    </div>
+    <h2>Sign in</h2>
+    <div class="field"><label for="loginEmail">Email</label><input id="loginEmail" type="email" autocomplete="username" placeholder="you@yourstudio.com"></div>
+    <div class="field" style="margin-top:14px"><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password"></div>
     <button id="go" class="full">Sign in</button>
     <p id="loginMsg" class="msg" role="alert"></p>
   </div>
 
   <div id="app" hidden>
+    <div class="stats" id="stats"></div>
+    <div class="linkrow">Your customer page: <a id="storeLink" target="_blank" rel="noopener"></a><button id="copyLink" class="linkbtn" type="button">Copy link</button></div>
+
     <div class="tabs" role="tablist">
       <button id="tabNew" type="button" role="tab" class="active">New order</button>
       <button id="tabList" type="button" role="tab">Existing orders <span id="count"></span></button>
@@ -172,12 +183,13 @@ dialog .btnrow{margin-top:6px}
 <datalist id="batchList"></datalist>
 
 <script>
-let pw='',allOrders=[],allStages=[],newMode=false,chosenBatch=null;
+let token=localStorage.getItem('studio_token')||'',studio=null,allOrders=[],allStages=[],newMode=false,chosenBatch=null;
 const $=id=>document.getElementById(id);
 function el(t,txt,cls){const e=document.createElement(t);if(txt!==undefined&&txt!=='')e.textContent=txt;if(cls)e.className=cls;return e;}
 async function api(method,url,body){
-  const r=await fetch(url,{method,headers:{'Content-Type':'application/json','x-admin-password':pw},body:body?JSON.stringify(body):undefined});
+  const r=await fetch(url,{method,headers:{'Content-Type':'application/json','x-auth':token},body:body?JSON.stringify(body):undefined});
   const d=await r.json().catch(()=>({}));
+  if(r.status===401&&url!=='/api/login'){localStorage.removeItem('studio_token');token='';location.reload();}
   if(!r.ok)throw new Error(d.error||'Something went wrong');
   return d;
 }
@@ -232,6 +244,7 @@ async function refresh(){
   const d=await api('GET','/api/orders');
   allOrders=d.orders;allStages=d.stages;
   $('count').textContent='('+allOrders.length+')';
+  renderStats();
   renderBatchPicker();
   renderList();
 }
@@ -364,13 +377,46 @@ function show(which){
 $('tabNew').onclick=()=>show('new');
 $('tabList').onclick=()=>show('list');
 
+function applyStudio(s){
+  studio=s;
+  document.documentElement.style.setProperty('--clay',s.color);
+  $('storeName').textContent=s.name;
+  $('mark').textContent=s.name.charAt(0).toUpperCase();
+  document.title=s.name+' · Orders';
+  const hr=new Date().getHours();
+  $('greet').textContent=(hr<12?'Good morning':hr<18?'Good afternoon':'Good evening')+". Here's where your pieces are up to.";
+  const link=location.origin+'/s/'+s.slug;
+  $('storeLink').textContent=link;$('storeLink').href=link;
+}
+function renderStats(){
+  const prog=allOrders.filter(o=>o.stage!=='Ready for pickup'&&!o.problem).length;
+  const ready=allOrders.filter(o=>o.stage==='Ready for pickup'&&!o.problem).length;
+  const prob=allOrders.filter(o=>o.problem).length;
+  const box=$('stats');box.textContent='';
+  [['In progress',prog],['Ready for pickup',ready],['Need attention',prob]].forEach(([l,n])=>{
+    const d=el('div','','stat');d.appendChild(el('b',String(n)));d.appendChild(el('span',l));box.appendChild(d);
+  });
+}
+function showApp(){$('login').hidden=true;$('app').hidden=false;$('out').hidden=false;}
+$('out').onclick=()=>{localStorage.removeItem('studio_token');token='';location.reload();};
+$('copyLink').onclick=async()=>{
+  try{await navigator.clipboard.writeText($('storeLink').textContent);$('copyLink').textContent='Copied';setTimeout(()=>$('copyLink').textContent='Copy link',1200);}catch{}
+};
 async function signIn(){
-  pw=$('pw').value;
-  try{await refresh();$('login').hidden=true;$('app').hidden=false;$('loginMsg').textContent='';}
-  catch(e){$('loginMsg').textContent=e.message;}
+  $('loginMsg').textContent='';
+  try{
+    const d=await api('POST','/api/login',{email:$('loginEmail').value,password:$('pw').value});
+    token=d.token;localStorage.setItem('studio_token',token);
+    applyStudio(d.studio);await refresh();showApp();
+  }catch(e){$('loginMsg').textContent=e.message;}
 }
 $('go').onclick=signIn;
-$('pw').addEventListener('keydown',e=>{if(e.key==='Enter')signIn();});
+['loginEmail','pw'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')signIn();}));
+async function start(){
+  if(!token)return;
+  try{applyStudio(await api('GET','/api/me'));await refresh();showApp();}
+  catch{localStorage.removeItem('studio_token');token='';}
+}
 
 $('add').onclick=async()=>{
   const batch=newMode?$('batchNew').value.trim():$('batchSel').value;
@@ -387,6 +433,7 @@ $('add').onclick=async()=>{
 $('copy').onclick=async()=>{
   try{await navigator.clipboard.writeText($('newCode').textContent);$('copy').textContent='Copied';setTimeout(()=>$('copy').textContent='Copy code',1200);}catch{}
 };
+start();
 </script>
 </body>
 </html>
