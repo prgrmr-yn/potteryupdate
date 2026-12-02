@@ -127,10 +127,10 @@ dialog .btnrow{margin-top:6px}
     <div id="newView" class="card">
       <h2>New order</h2>
       <div class="grid">
-        <div class="field"><label for="name">Customer name</label><input id="name" placeholder="Mia Chen" autocomplete="off"></div>
-        <div class="field"><label for="email">Email</label><input id="email" type="email" placeholder="mia@example.com" autocomplete="off"><div class="hint">Optional. Used for the pickup email.</div></div>
-        <div class="field"><label for="item">Item</label><input id="item" placeholder="Speckled mug" autocomplete="off"></div>
-        <div class="field"><label for="eta">Ready around</label><input id="eta" placeholder="20 Dec" autocomplete="off"></div>
+        <div class="field"><label for="name">Customer name</label><input id="name" name="customer_name" placeholder="Mia Chen" autocomplete="off" data-1p-ignore data-lpignore="true"></div>
+        <div class="field"><label for="email">Email</label><input id="email" name="customer_email" type="email" placeholder="mia@example.com" autocomplete="off" data-1p-ignore data-lpignore="true"><div class="hint">Optional. Used for the pickup email.</div></div>
+        <div class="field"><label for="item">Item</label><input id="item" name="order_item" placeholder="Speckled mug" autocomplete="off"></div>
+        <div class="field"><label for="eta">Ready around</label><input id="eta" name="order_eta" placeholder="20 Dec" autocomplete="off"></div>
         <div class="field full">
           <label for="batchSel">Batch</label>
           <div class="batchrow" id="batchPick">
@@ -297,9 +297,9 @@ function orderCard(o){
   stages.forEach(s=>{const op=el('option',s);if(s===o.stage)op.selected=true;sel.appendChild(op);});
   f1.appendChild(sel);
   f2.appendChild(el('label','Ready around'));
-  const eta=el('input');eta.value=o.eta||'';eta.placeholder='20 Dec';f2.appendChild(eta);
+  const eta=el('input');eta.autocomplete='off';eta.name='eta_'+o.code;eta.value=o.eta||'';eta.placeholder='20 Dec';f2.appendChild(eta);
   f3.appendChild(el('label','Batch'));
-  const bt=el('input');bt.value=o.batch||'';bt.placeholder='None';bt.setAttribute('list','batchList');f3.appendChild(bt);
+  const bt=el('input');bt.autocomplete='off';bt.name='batch_'+o.code;bt.value=o.batch||'';bt.placeholder='None';bt.setAttribute('list','batchList');f3.appendChild(bt);
   const row=el('div','','btnrow');
   const btn=el('button','Update','ghost');
   btn.onclick=async()=>{

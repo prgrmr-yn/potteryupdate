@@ -339,7 +339,7 @@ app.get('/api/signup/check', wrap(async (req, res) => {
 app.post('/api/signup', wrap(async (req, res) => {
   if (!signupOn()) return res.status(403).json({ error: 'Sign-up is closed right now.' });
   const b = req.body || {};
-  if (b.website) return res.status(400).json({ error: 'Something went wrong. Try again.' });
+  if (b.hp) return res.status(400).json({ error: 'Something went wrong. Try again.' });
   const key = 'signup|' + req.ip;
   if (tooMany(key, 5, 60 * 60e3)) return res.status(429).json({ error: 'Too many sign-ups from this connection. Try again later.' });
   const name = String(b.studioName || '').trim().slice(0, 60);

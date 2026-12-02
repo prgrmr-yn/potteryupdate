@@ -67,40 +67,40 @@ button.main:disabled{opacity:.6;cursor:wait}
     <div class="section">Studio information</div>
     <div class="field">
       <label for="studioName">Studio name</label>
-      <input id="studioName" type="text" placeholder="Clay Creations Pottery" autocomplete="organization">
+      <input id="studioName" name="studio_name" type="text" placeholder="Clay Creations Pottery" autocomplete="off">
     </div>
     <div class="field">
-      <label for="slug">Your studio web address</label>
-      <div class="slug"><span class="prefix" id="prefix"></span><input id="slug" type="text" placeholder="clay-creations" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+      <label for="slug">Your studio link</label>
+      <div class="slug"><span class="prefix" id="prefix"></span><input id="slug" name="studio_handle" type="text" placeholder="clay-creations" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="40" data-1p-ignore data-lpignore="true" data-form-type="other"></div>
       <div class="status" id="slugStatus" role="status"></div>
-      <div class="hint">Customers use this address to check on their pottery. Pick something memorable.</div>
+      <div class="hint">Customers use this link to check on their pottery. Letters, numbers and hyphens only.</div>
     </div>
     <div class="field">
       <label>Brand colour</label>
       <div class="swatches" id="swatches"></div>
     </div>
     <div class="field">
-      <label for="contact">Contact line for customers <span style="font-weight:400;color:var(--ink-soft)">(optional)</span></label>
-      <input id="contact" type="text" placeholder="Open Tue to Sat · 03 9000 0000 · 12 Clay St" autocomplete="off">
+      <label for="contact">Message for customers <span style="font-weight:400;color:var(--ink-soft)">(optional)</span></label>
+      <input id="contact" name="studio_note" type="text" placeholder="Opening hours, phone, or anything customers should know" autocomplete="off" maxlength="200" data-1p-ignore data-lpignore="true">
     </div>
 
     <div class="section">Your account</div>
     <div class="two">
-      <div class="field"><label for="firstName">First name</label><input id="firstName" type="text" placeholder="Jane" autocomplete="given-name"></div>
-      <div class="field"><label for="lastName">Last name</label><input id="lastName" type="text" placeholder="Potter" autocomplete="family-name"></div>
+      <div class="field"><label for="firstName">First name</label><input id="firstName" name="first_name" type="text" placeholder="Jane" autocomplete="given-name" maxlength="40"></div>
+      <div class="field"><label for="lastName">Last name</label><input id="lastName" name="last_name" type="text" placeholder="Potter" autocomplete="family-name" maxlength="40"></div>
     </div>
-    <div class="field"><label for="email">Email</label><input id="email" type="email" placeholder="you@example.com" autocomplete="email"></div>
+    <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" placeholder="you@example.com" autocomplete="email" maxlength="120"></div>
     <div class="field">
       <label for="password">Password</label>
-      <input id="password" type="password" placeholder="At least 8 characters" autocomplete="new-password">
+      <input id="password" name="new_password" type="password" placeholder="At least 8 characters" autocomplete="new-password">
     </div>
     <div class="field">
       <label for="confirm">Confirm password</label>
-      <input id="confirm" type="password" placeholder="Confirm your password" autocomplete="new-password">
+      <input id="confirm" name="confirm_password" type="password" placeholder="Confirm your password" autocomplete="new-password">
       <label class="show"><input type="checkbox" id="showPw"> Show passwords</label>
     </div>
 
-    <input class="hp" id="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <input class="hp" id="hp" name="hp_extra" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" data-1p-ignore data-lpignore="true">
 
     <div class="plan">
       <div class="row"><b id="planTitle">Studio plan</b><span class="price" id="planPrice"></span></div>
@@ -131,7 +131,7 @@ const color=()=>(document.querySelector('input[name=color]:checked')||{}).value|
 function slugify(n){return String(n).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40);}
 let slugTouched=false,checkTimer=0,slugOk=false;
 $('studioName').addEventListener('input',()=>{if(!slugTouched){$('slug').value=slugify($('studioName').value);scheduleCheck();}});
-$('slug').addEventListener('input',()=>{slugTouched=true;$('slug').value=$('slug').value.toLowerCase().replace(/[^a-z0-9-]/g,'');scheduleCheck();});
+$('slug').addEventListener('input',()=>{slugTouched=true;$('slug').value=$('slug').value.toLowerCase().replace(/[\s_]+/g,'-').replace(/[^a-z0-9-]/g,'');scheduleCheck();});
 function scheduleCheck(){clearTimeout(checkTimer);slugOk=false;const st=$('slugStatus');st.className='status';st.textContent='';
   if(!$('slug').value)return;checkTimer=setTimeout(checkSlug,350);}
 async function checkSlug(){
@@ -155,7 +155,8 @@ $('form').addEventListener('submit',async e=>{
   e.preventDefault();
   const msg=$('msg');msg.textContent='';
   if(!$('studioName').value.trim())return msg.textContent='Enter your studio name';
-  if(!$('slug').value)return msg.textContent='Choose your studio web address';
+  if(!$('slug').value)return msg.textContent='Choose your studio link';
+  if($('slugStatus').classList.contains('bad'))return msg.textContent=$('slugStatus').textContent;
   if(!$('firstName').value.trim())return msg.textContent='Enter your first name';
   if(!$('email').value.trim())return msg.textContent='Enter your email';
   if($('password').value.length<8)return msg.textContent='Password must be at least 8 characters';
@@ -164,7 +165,7 @@ $('form').addEventListener('submit',async e=>{
   try{
     const r=await fetch('/api/signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
       studioName:$('studioName').value,slug:$('slug').value,firstName:$('firstName').value,lastName:$('lastName').value,
-      email:$('email').value,password:$('password').value,color:color(),contact:$('contact').value,website:$('website').value})});
+      email:$('email').value,password:$('password').value,color:color(),contact:$('contact').value,hp:$('hp').value})});
     const d=await r.json().catch(()=>({}));
     if(!r.ok)throw new Error(d.error||'Something went wrong');
     try{localStorage.setItem('studio_token',d.token);}catch{}
