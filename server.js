@@ -114,6 +114,12 @@ app.patch('/api/orders/:code', requireAdmin, wrap(async (req, res) => {
   res.json(o);
 }));
 
+app.delete('/api/orders/:code', requireAdmin, wrap(async (req, res) => {
+  const r = await pool.query('DELETE FROM orders WHERE code = $1', [req.params.code]);
+  if (!r.rowCount) return res.status(404).json({ error: 'Order not found' });
+  res.json({ deleted: true });
+}));
+
 app.patch('/api/batches/:batch', requireAdmin, wrap(async (req, res) => {
   const { stage, eta } = req.body || {};
   const b = String(req.params.batch).trim();

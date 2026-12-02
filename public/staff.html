@@ -12,6 +12,7 @@
   --ink:#3A2A21;--ink-soft:#7B665A;--ok:#5E7A4B;--err:#A5392B;
 }
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{margin:0;background:var(--cream);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5}
 .wrap{max-width:640px;margin:0 auto;padding:28px 18px 60px}
 header{display:flex;align-items:center;gap:12px;margin-bottom:22px}
@@ -21,6 +22,7 @@ h1{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:26px;ma
 .card{background:var(--card);border:1px solid var(--sand);border-radius:16px;padding:20px;margin-bottom:16px;box-shadow:0 1px 0 rgba(58,42,33,.04)}
 .card h2{font-family:Georgia,serif;font-weight:400;font-size:19px;margin:0 0 14px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid .full{grid-column:1/-1}
 @media(max-width:480px){.grid{grid-template-columns:1fr}}
 label{display:block;font-size:13px;font-weight:600;color:var(--ink-soft);margin-bottom:5px;letter-spacing:.02em}
 input,select{width:100%;font:inherit;font-size:16px;color:var(--ink);background:#fff;border:1.5px solid var(--sand);border-radius:10px;padding:11px 13px;transition:border-color .15s,box-shadow .15s;appearance:none;-webkit-appearance:none}
@@ -28,11 +30,12 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
 input::placeholder{color:#B8A89C}
 input:hover,select:hover{border-color:#D3BFAE}
 input:focus,select:focus{outline:none;border-color:var(--clay);box-shadow:0 0 0 4px rgba(184,92,56,.16)}
-.field{margin-bottom:14px}.grid .field{margin-bottom:0}
+.field{margin-bottom:0}
 .hint{font-size:12px;color:var(--ink-soft);margin-top:4px}
 button{font:inherit;font-size:16px;font-weight:600;border:0;border-radius:10px;padding:11px 20px;cursor:pointer;background:var(--clay);color:#fff;transition:background .15s,transform .05s}
 button:hover{background:var(--clay-dark)}button:active{transform:scale(.98)}
 button.ghost{background:var(--clay-soft);color:var(--clay-dark)}button.ghost:hover{background:#EBCDBC}
+button.danger{background:transparent;color:var(--err);border:1.5px solid #E7C3BC}button.danger:hover{background:#F8E6E2}
 button.full{width:100%;margin-top:6px}
 .login{max-width:380px;margin:60px auto 0;text-align:center}
 .login .field{text-align:left}
@@ -49,19 +52,26 @@ button.full{width:100%;margin-top:6px}
 .bar span.on{background:var(--clay)}
 .bar span.done{background:var(--ok)}
 .controls{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
-.controls button{grid-column:1/-1}
+.controls .full{grid-column:1/-1}
+.btnrow{grid-column:1/-1;display:flex;gap:10px}
+.btnrow button{flex:1}
 @media(max-width:480px){.controls{grid-template-columns:1fr}}
-.pills{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
-.batchpill{font-size:12px;font-weight:600;background:#EFE6DC;color:var(--ink-soft);padding:4px 9px;border-radius:999px;white-space:nowrap}
-.section{font-family:Georgia,serif;font-size:17px;margin:20px 2px 10px;color:var(--ink)}
-.batchcard .controls{grid-template-columns:1fr auto}
-.batchcard .controls button{grid-column:auto}
-@media(max-width:480px){.batchcard .controls{grid-template-columns:1fr}}
 .tabs{display:flex;gap:6px;background:var(--sand);padding:5px;border-radius:14px;margin-bottom:16px}
 .tabs button{flex:1;background:transparent;color:var(--ink-soft);padding:10px 12px}
 .tabs button:hover{background:rgba(255,255,255,.5)}
 .tabs button.active{background:var(--clay);color:#fff}
+.listbar{display:flex;justify-content:flex-end;margin-bottom:4px}
+.section{display:flex;justify-content:space-between;align-items:baseline;font-family:Georgia,serif;font-size:17px;margin:18px 2px 10px}
+.section small{font-family:system-ui,sans-serif;font-size:13px;color:var(--ink-soft)}
 .empty{text-align:center;color:var(--ink-soft);padding:26px 10px}
+.batchrow{display:flex;gap:10px}.batchrow select{flex:1}.batchrow button{white-space:nowrap}
+.linkbtn{background:none;color:var(--clay-dark);padding:0;font-size:13px;font-weight:600;text-decoration:underline;margin-top:6px}
+.linkbtn:hover{background:none;color:var(--clay)}
+dialog{border:1px solid var(--sand);border-radius:18px;background:var(--card);color:var(--ink);padding:22px;width:calc(100% - 32px);max-width:380px}
+dialog::backdrop{background:rgba(58,42,33,.45)}
+dialog h2{font-family:Georgia,serif;font-weight:400;font-size:20px;margin:0 0 16px}
+dialog .field{margin-bottom:14px}
+dialog .btnrow{margin-top:6px}
 </style>
 </head>
 <body>
@@ -102,116 +112,204 @@ button.full{width:100%;margin-top:6px}
         <div class="field"><label for="email">Email</label><input id="email" type="email" placeholder="mia@example.com" autocomplete="off"><div class="hint">Optional. Used for the pickup email.</div></div>
         <div class="field"><label for="item">Item</label><input id="item" placeholder="Speckled mug" autocomplete="off"></div>
         <div class="field"><label for="eta">Ready around</label><input id="eta" placeholder="20 Dec" autocomplete="off"></div>
-        <div class="field"><label for="batch">Batch number</label><input id="batch" placeholder="12" autocomplete="off"><div class="hint">Orders with the same batch can be updated together.</div></div>
+        <div class="field full">
+          <label for="batchSel">Batch</label>
+          <div class="batchrow" id="batchPick">
+            <select id="batchSel"></select>
+            <button id="newBatchBtn" type="button" class="ghost">New batch</button>
+          </div>
+          <div id="newBatchBox" hidden>
+            <input id="batchNew" placeholder="Batch name or number" autocomplete="off">
+            <button id="cancelNew" type="button" class="linkbtn">Use an existing batch instead</button>
+          </div>
+          <div class="hint" id="batchHint"></div>
+        </div>
       </div>
       <button id="add" class="full" style="margin-top:16px">Create order</button>
       <p id="msg" class="msg" role="alert"></p>
     </div>
 
-    <div id="list" hidden></div>
+    <div id="listView" hidden>
+      <div class="listbar"><button id="batchBtn" type="button" class="ghost">Update by batch</button></div>
+      <div id="list"></div>
+    </div>
   </div>
 </div>
 
+<dialog id="batchDialog">
+  <h2>Update by batch</h2>
+  <div class="field"><label for="dlgBatch">Batch</label><select id="dlgBatch"></select><div class="hint" id="dlgSummary"></div></div>
+  <div class="field"><label for="dlgStage">Move to</label><select id="dlgStage"></select></div>
+  <p id="dlgMsg" class="msg" role="alert"></p>
+  <div class="btnrow">
+    <button id="dlgCancel" type="button" class="ghost">Cancel</button>
+    <button id="dlgGo" type="button">Update</button>
+  </div>
+</dialog>
+
+<datalist id="batchList"></datalist>
+
 <script>
-let pw='';
+let pw='',allOrders=[],allStages=[],newMode=false,chosenBatch=null;
 const $=id=>document.getElementById(id);
-function el(t,txt,cls){const e=document.createElement(t);if(txt)e.textContent=txt;if(cls)e.className=cls;return e;}
+function el(t,txt,cls){const e=document.createElement(t);if(txt!==undefined&&txt!=='')e.textContent=txt;if(cls)e.className=cls;return e;}
 async function api(method,url,body){
   const r=await fetch(url,{method,headers:{'Content-Type':'application/json','x-admin-password':pw},body:body?JSON.stringify(body):undefined});
   const d=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error(d.error||'Something went wrong');
   return d;
 }
+const cmp=(a,b)=>a.localeCompare(b,undefined,{numeric:true});
+function batchNames(){return [...new Set(allOrders.map(o=>o.batch).filter(Boolean))].sort(cmp);}
+function nextBatch(){
+  const nums=batchNames().map(b=>/^\d+$/.test(b)?parseInt(b,10):0);
+  return String((nums.length?Math.max(...nums):0)+1);
+}
+function plural(n,w){return n+' '+w+(n===1?'':'s');}
+function summary(orders){
+  const n={};orders.forEach(o=>n[o.stage]=(n[o.stage]||0)+1);
+  return Object.entries(n).map(([k,v])=>v+' '+k.toLowerCase()).join(', ');
+}
 function bar(stages,current){
   const b=el('div','','bar');const idx=stages.indexOf(current);
   stages.forEach((s,i)=>{const p=el('span');p.title=s;p.className=i<idx?'done':i===idx?'on':'';b.appendChild(p);});
   return b;
 }
-function stageSummary(orders){
-  const n={};orders.forEach(o=>n[o.stage]=(n[o.stage]||0)+1);
-  return Object.entries(n).map(([k,v])=>v+' '+k.toLowerCase()).join(', ');
-}
-async function refresh(){
-  const {orders,stages}=await api('GET','/api/orders');
-  $('count').textContent='('+orders.length+')';
-  const list=$('list');list.textContent='';
-  if(!orders.length){list.appendChild(el('div','No orders yet. Use New order to add your first one.','card empty'));return;}
 
-  const batches={};
-  orders.forEach(o=>{if(o.batch){(batches[o.batch]=batches[o.batch]||[]).push(o);}});
-  const names=Object.keys(batches).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
-  if(names.length){
-    list.appendChild(el('div','Batches','section'));
-    names.forEach(name=>{
-      const items=batches[name];
-      const c=el('div','','card batchcard');
-      const head=el('div','','order-head');
-      const left=el('div');
-      left.appendChild(el('div','Batch '+name+' · '+items.length+(items.length===1?' order':' orders'),'order-title'));
-      left.appendChild(el('div',stageSummary(items),'order-meta'));
-      head.appendChild(left);c.appendChild(head);
-      const ctl=el('div','','controls');
-      const f=el('div');f.appendChild(el('label','Move whole batch to'));
-      const sel=el('select');
-      stages.forEach(s=>sel.appendChild(el('option',s)));
-      f.appendChild(sel);
-      const btn=el('button','Update all '+items.length,'ghost');
-      btn.onclick=async()=>{
-        if(!confirm('Move all '+items.length+' orders in batch '+name+' to "'+sel.value+'"?'))return;
-        try{
-          $('msg').textContent='';
-          await api('PATCH','/api/batches/'+encodeURIComponent(name),{stage:sel.value});
-          await refresh();
-        }catch(e){alert(e.message);}
-      };
-      ctl.append(f,btn);c.appendChild(ctl);list.appendChild(c);
-    });
-    list.appendChild(el('div','All orders','section'));
+function renderBatchPicker(){
+  const names=batchNames();
+  const sel=$('batchSel');sel.textContent='';
+  const none=el('option','No batch');none.value='';sel.appendChild(none);
+  names.forEach(n=>{const c=allOrders.filter(o=>o.batch===n).length;const op=el('option','Batch '+n+' ('+plural(c,'order')+')');op.value=n;sel.appendChild(op);});
+  if(chosenBatch===null){
+    const last=allOrders.length?allOrders[allOrders.length-1].batch:'';
+    chosenBatch=last||'';
   }
+  if(!names.includes(chosenBatch))chosenBatch='';
+  sel.value=chosenBatch;
+  if(!names.length&&!newMode)startNew();
+  $('batchHint').textContent=newMode?'This creates a new batch for your studio.':(chosenBatch?'Pre-filled with your last batch. Change it or start a new one.':'');
+  const dl=$('batchList');dl.textContent='';
+  names.forEach(n=>{const o=el('option');o.value=n;dl.appendChild(o);});
+}
+function startNew(){
+  newMode=true;$('batchPick').hidden=true;$('newBatchBox').hidden=false;
+  $('batchNew').value=nextBatch();
+  $('cancelNew').hidden=!batchNames().length;
+  $('batchHint').textContent='This creates a new batch for your studio.';
+}
+function stopNew(){
+  newMode=false;$('batchPick').hidden=false;$('newBatchBox').hidden=true;
+  renderBatchPicker();
+}
+$('newBatchBtn').onclick=startNew;
+$('cancelNew').onclick=stopNew;
+$('batchSel').onchange=()=>{chosenBatch=$('batchSel').value;renderBatchPicker();};
 
-  orders.slice().reverse().forEach(o=>{
-    const c=el('div','','card');
-    const head=el('div','','order-head');
-    const left=el('div');
-    left.appendChild(el('div',o.item,'order-title'));
-    left.appendChild(el('div',o.name+(o.eta?' · ready around '+o.eta:''),'order-meta'));
-    const pills=el('div','','pills');
-    if(o.batch)pills.appendChild(el('span','Batch '+o.batch,'batchpill'));
-    pills.appendChild(el('span',o.code,'code'));
-    head.append(left,pills);
-    c.appendChild(head);
-    const barBox=el('div');barBox.appendChild(bar(stages,o.stage));c.appendChild(barBox);
-    const ctl=el('div','','controls');
-    const f1=el('div'),f2=el('div'),f3=el('div');
-    f1.appendChild(el('label','Stage'));
-    const sel=el('select');
-    stages.forEach(s=>{const op=el('option',s);if(s===o.stage)op.selected=true;sel.appendChild(op);});
-    f1.appendChild(sel);
-    f2.appendChild(el('label','Ready around'));
-    const eta=el('input');eta.value=o.eta||'';eta.placeholder='20 Dec';f2.appendChild(eta);
-    f3.appendChild(el('label','Batch number'));
-    const bt=el('input');bt.value=o.batch||'';bt.placeholder='None';f3.appendChild(bt);
-    const btn=el('button','Update','ghost');
-    btn.onclick=async()=>{
-      try{
-        $('msg').textContent='';
-        const batchChanged=bt.value.trim()!==(o.batch||'');
-        const u=await api('PATCH','/api/orders/'+o.code,{stage:sel.value,eta:eta.value,batch:bt.value});
-        if(batchChanged){await refresh();return;}
-        barBox.textContent='';barBox.appendChild(bar(stages,u.stage));
-        btn.textContent='Saved';setTimeout(()=>btn.textContent='Update',1200);
-      }catch(e){alert(e.message);}
-    };
-    ctl.append(f1,f2,f3,btn);c.appendChild(ctl);list.appendChild(c);
+async function refresh(){
+  const d=await api('GET','/api/orders');
+  allOrders=d.orders;allStages=d.stages;
+  $('count').textContent='('+allOrders.length+')';
+  renderBatchPicker();
+  renderList();
+}
+
+function renderList(){
+  const list=$('list');list.textContent='';
+  if(!allOrders.length){list.appendChild(el('div','No orders yet. Use New order to add your first one.','card empty'));return;}
+  const sorted=allOrders.slice().reverse().sort((a,b)=>{
+    if(a.batch&&!b.batch)return -1;if(!a.batch&&b.batch)return 1;
+    return a.batch&&b.batch?cmp(a.batch,b.batch):0;
+  });
+  let current=null;
+  sorted.forEach(o=>{
+    if(o.batch!==current){
+      current=o.batch;
+      const n=allOrders.filter(x=>x.batch===current).length;
+      const h=el('div','','section');
+      h.appendChild(el('span',current?'Batch '+current:'No batch'));
+      h.appendChild(el('small',plural(n,'order')));
+      list.appendChild(h);
+    }
+    list.appendChild(orderCard(o));
   });
 }
+
+function orderCard(o){
+  const stages=allStages;
+  const c=el('div','','card');
+  const head=el('div','','order-head');
+  const left=el('div');
+  left.appendChild(el('div',o.item,'order-title'));
+  left.appendChild(el('div',o.name+(o.eta?' · ready around '+o.eta:''),'order-meta'));
+  head.append(left,el('span',o.code,'code'));
+  c.appendChild(head);
+  const barBox=el('div');barBox.appendChild(bar(stages,o.stage));c.appendChild(barBox);
+  const ctl=el('div','','controls');
+  const f1=el('div'),f2=el('div'),f3=el('div','','full');
+  f1.appendChild(el('label','Stage'));
+  const sel=el('select');
+  stages.forEach(s=>{const op=el('option',s);if(s===o.stage)op.selected=true;sel.appendChild(op);});
+  f1.appendChild(sel);
+  f2.appendChild(el('label','Ready around'));
+  const eta=el('input');eta.value=o.eta||'';eta.placeholder='20 Dec';f2.appendChild(eta);
+  f3.appendChild(el('label','Batch'));
+  const bt=el('input');bt.value=o.batch||'';bt.placeholder='None';bt.setAttribute('list','batchList');f3.appendChild(bt);
+  const row=el('div','','btnrow');
+  const btn=el('button','Update','ghost');
+  btn.onclick=async()=>{
+    try{
+      const batchChanged=bt.value.trim()!==(o.batch||'');
+      const u=await api('PATCH','/api/orders/'+o.code,{stage:sel.value,eta:eta.value,batch:bt.value});
+      if(batchChanged){await refresh();return;}
+      o.stage=u.stage;o.eta=u.eta;
+      barBox.textContent='';barBox.appendChild(bar(stages,u.stage));
+      btn.textContent='Saved';setTimeout(()=>btn.textContent='Update',1200);
+    }catch(e){alert(e.message);}
+  };
+  const del=el('button','Delete','danger');
+  del.onclick=async()=>{
+    if(!confirm('Delete '+o.item+' for '+o.name+' ('+o.code+')? This can\'t be undone.'))return;
+    try{await api('DELETE','/api/orders/'+o.code);await refresh();}catch(e){alert(e.message);}
+  };
+  row.append(btn,del);
+  ctl.append(f1,f2,f3,row);c.appendChild(ctl);
+  return c;
+}
+
+const dlg=$('batchDialog');
+function dlgRefreshSummary(){
+  const b=$('dlgBatch').value;const items=allOrders.filter(o=>o.batch===b);
+  $('dlgSummary').textContent=items.length?plural(items.length,'order')+': '+summary(items):'';
+  $('dlgGo').textContent='Update '+plural(items.length,'order');
+}
+$('batchBtn').onclick=()=>{
+  const names=batchNames();
+  if(!names.length){alert('No batches yet. Give an order a batch number first.');return;}
+  const sel=$('dlgBatch');sel.textContent='';
+  names.forEach(n=>{const op=el('option','Batch '+n);op.value=n;sel.appendChild(op);});
+  const st=$('dlgStage');st.textContent='';
+  allStages.forEach(s=>st.appendChild(el('option',s)));
+  $('dlgMsg').textContent='';
+  dlgRefreshSummary();dlg.showModal();
+};
+$('dlgBatch').onchange=dlgRefreshSummary;
+$('dlgCancel').onclick=()=>dlg.close();
+$('dlgGo').onclick=async()=>{
+  try{
+    await api('PATCH','/api/batches/'+encodeURIComponent($('dlgBatch').value),{stage:$('dlgStage').value});
+    dlg.close();await refresh();
+  }catch(e){$('dlgMsg').textContent=e.message;}
+};
+
 function show(which){
   const isNew=which==='new';
-  $('newView').hidden=!isNew;$('list').hidden=isNew;
+  $('newView').hidden=!isNew;$('listView').hidden=isNew;
   $('tabNew').classList.toggle('active',isNew);$('tabList').classList.toggle('active',!isNew);
 }
 $('tabNew').onclick=()=>show('new');
 $('tabList').onclick=()=>show('list');
+
 async function signIn(){
   pw=$('pw').value;
   try{await refresh();$('login').hidden=true;$('app').hidden=false;$('loginMsg').textContent='';}
@@ -219,11 +317,15 @@ async function signIn(){
 }
 $('go').onclick=signIn;
 $('pw').addEventListener('keydown',e=>{if(e.key==='Enter')signIn();});
+
 $('add').onclick=async()=>{
+  const batch=newMode?$('batchNew').value.trim():$('batchSel').value;
   try{
     $('msg').textContent='';
-    const o=await api('POST','/api/orders',{name:$('name').value,email:$('email').value,item:$('item').value,eta:$('eta').value,batch:$('batch').value});
+    const o=await api('POST','/api/orders',{name:$('name').value,email:$('email').value,item:$('item').value,eta:$('eta').value,batch});
     ['name','email','item'].forEach(id=>$(id).value='');
+    chosenBatch=o.batch||'';
+    newMode=false;$('batchPick').hidden=false;$('newBatchBox').hidden=true;
     $('newCode').textContent=o.code;$('banner').classList.add('show');
     await refresh();
   }catch(e){$('msg').textContent=e.message;}
